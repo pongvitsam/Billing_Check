@@ -1,0 +1,126 @@
+{{/* หน้าสถานที่: เพิ่มใหม่ (โครงการสถานที่เดียว) / ดูและแก้ไข */}}
+<link rel="stylesheet" href="/static/projects.css?v={{.Version}}">
+{{define "siteinputs"}}{{$f := .F}}
+<div class="grid grid-4 gap-3">
+ <div class="col-span-3"><label class="lbl">ชื่อสถานที่ *</label><input name="siteName" class="inp" value="{{$f.Name}}" required></div>
+ <div><label class="lbl">รหัสสถานที่</label><input name="siteCode" class="inp" value="{{$f.Code}}"></div>
+ <div><label class="lbl">วันที่เริ่มให้บริการ (เริ่มตัดบิล) *</label><input type="date" name="serviceStart" value="{{$f.ServiceStart}}" data-thaidate required></div>
+ <div><label class="lbl">เดือนของงวดที่ 1 (YYYY-MM, ว่าง = คำนวณให้)</label><input name="firstPeriod" class="inp" value="{{$f.FirstPeriod}}" placeholder="เช่น 2026-01"></div>
+ <div><label class="lbl">วันที่อ่านหน่วยตามปกติ (ว่าง = วันเดียวกับวันเริ่ม)</label><input name="readDay" type="number" min="1" max="31" class="inp" value="{{$f.ReadDay}}"></div>
+ <div><label class="lbl">ประเภทอัตรา</label><input name="tariffType" class="inp" value="{{$f.TariffType}}"></div>
+ <div><label class="lbl">เขต กฟภ.</label><input name="peaRegion" class="inp" value="{{$f.PeaRegion}}" placeholder="เช่น กฟน.1"></div>
+ <div><label class="lbl">ขนาดติดตั้งตามสัญญา kWp</label><input name="kwp" class="inp num" value="{{$f.Kwp}}"></div>
+ <div><label class="lbl">ขนาดติดตั้งจริง kWp</label><input name="kwpActual" class="inp num" value="{{$f.KwpActual}}"></div>
+ <div><label class="lbl">อัตราเสื่อมสภาพ (%/ปี) — ใช้เติมตารางประเมิน</label><input name="degradationPct" class="inp num" value="{{$f.Degradation}}"></div>
+ <div><label class="lbl">ลำดับแสดง</label><input name="sortOrder" type="number" class="inp" value="{{$f.Sort}}"></div>
+ <div><label class="lbl">หมายเหตุ</label><input name="siteNotes" class="inp" value="{{$f.Notes}}"></div>
+ {{if $f.Edit}}<label class="chk"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" {{if $f.Active}}checked{{end}}> ใช้งาน</label>{{end}}
+</div>{{end}}
+
+{{define "meterlist"}}
+<div class="space-y-2" data-meterlist>
+ <table class="tbl" style="max-width:48rem"><thead><tr><th class="w-16">#</th><th>หมายเลขเครื่องวัด *</th><th>ชื่อ (อาคาร/จุดติดตั้ง)</th><th class="w-16"></th></tr></thead><tbody></tbody></table>
+ <template><tr><td class="text-center" data-ml-n></td><td><input name="meterNo" class="inp mono" placeholder="เช่น 213140424 หรือ WP079291" autocomplete="off"></td><td><input name="meterName" class="inp" placeholder="เช่น อาคารปลอดประสพ"></td><td class="text-center"><button type="button" class="linkbtn" data-ml-rm title="ลบแถวนี้">ลบ</button></td></tr></template>
+ <button type="button" class="btn" data-ml-add>+ เพิ่มเครื่องวัด</button><span class="ml-2 text-xs text-muted" data-ml-count></span>
+</div>{{end}}
+
+{{define "meterfields"}}{{$f := .F}}
+<form method="post" action="/projects/{{.PID}}/sites/{{.SID}}/meters" class="ajax mt-2 space-y-2">
+ {{if $f.ID}}<input type="hidden" name="id" value="{{$f.ID}}">{{end}}
+ <div class="grid grid-6 gap-2">
+  <div><label class="lbl">หมายเลขเครื่องวัด *</label><input name="meterNo" class="inp" value="{{$f.MeterNo}}" required></div>
+  <div><label class="lbl">ชื่อ (อาคาร/จุดติดตั้ง)</label><input name="meterName" class="inp" value="{{$f.Name}}"></div>
+  <div><label class="lbl">วันติดตั้ง *</label><input type="date" name="installedAt" value="{{$f.Installed}}" data-thaidate required></div>
+  <div><label class="lbl">วันเลิกใช้ (ปิดใช้งาน)</label><input type="date" name="removedAt" value="{{$f.Removed}}" data-thaidate></div>
+  <div><label class="lbl">ค่าเริ่มต้น A</label><input name="initOnPeak" class="inp" value="{{$f.InitOn}}"></div>
+  <div><label class="lbl">ค่าเริ่มต้น B</label><input name="initOffPeak" class="inp" value="{{$f.InitOff}}"></div>
+  <div><label class="lbl">ค่าเริ่มต้น C</label><input name="initHoliday" class="inp" value="{{$f.InitHol}}"></div>
+  <div><label class="lbl">ลำดับ</label><input name="sortOrder" type="number" class="inp" value="{{$f.Sort}}"></div>
+  <div class="col-span-4"><label class="lbl">หมายเหตุ</label><input name="notes" class="inp" value="{{$f.Notes}}"></div>
+ </div>
+ <p class="text-xs text-muted">ค่าเริ่มต้น = เลขสะสมบนมิเตอร์ ณ วันเริ่มใช้ (มิเตอร์ใหม่ = 0) — ต้องมีก่อนเริ่มคำนวณ · ไม่ลบข้อมูลย้อนหลัง ใช้ “วันเลิกใช้” แทน</p>
+ <button class="btn btn-primary">บันทึก</button>
+</form>{{end}}
+
+{{$d := .Data}}{{$p := $d.Project}}
+<div class="space-y-4">
+ <div class="pjcrumb"><a href="/projects">โครงการ</a> / <a href="/projects/{{$p.ID}}">{{$p.Name}}</a> / {{if $d.IsNew}}เพิ่มสถานที่{{else}}{{$d.Site.Name}}{{end}}</div>
+ <div class="flex flex-wrap items-center justify-between gap-2"><h1>{{if $d.IsNew}}เพิ่มสถานที่ใหม่{{else}}{{$d.Site.Name}}{{end}}</h1>
+  {{if not $d.IsNew}}<div class="flex gap-2"><a class="btn" href="/readings?project={{$p.ID}}&site={{$d.Site.ID}}">กรอกเลขมิเตอร์</a><a class="btn" href="/forecast?project={{$p.ID}}&site={{$d.Site.ID}}">ตารางประมาณการ</a></div>{{end}}</div>
+
+{{if $d.IsNew}}
+ {{if $d.CanEdit}}
+ <script type="application/json" id="fc-init">{{json $d.FcJSON}}</script>
+ <form method="post" action="/projects/{{$p.ID}}/sites/new" class="ajax space-y-4">
+  <section class="card p-4"><h2 class="mb-2">1) ข้อมูลสถานที่</h2>{{template "siteinputs" (dict "F" $d.SF)}}</section>
+  <section class="card p-4"><h2 class="mb-2">2) มิเตอร์</h2>{{template "meterlist" .}}</section>
+  <section class="card p-4"><h2 class="mb-1">3) ตารางประเมินค่าจัดการพลังงานตลอดสัญญา {{$d.LifeYears}} ปี *</h2>
+   <p class="mb-2 text-xs text-muted">ต้องกรอกครบทุกปี — วางข้อความตารางจากข้อเสนอโครงการให้ระบบอ่านได้ หรือเติมด้วยสูตรเสื่อมสภาพ</p>
+   <div data-forecast data-life="{{$d.LifeYears}}" data-basis="{{$d.Basis}}" data-init="fc-init" data-fill-url="/forecast/fill"></div></section>
+  <p class="text-sm text-muted">เรทและส่วนแบ่งใช้ตามโครงการ (ถ้าสถานที่นี้มีเรทต่างจากโครงการ เพิ่ม “เรทเฉพาะสถานที่” ได้ที่หน้าโครงการหลังบันทึก)</p>
+  <div class="row-actions"><button class="btn btn-primary">บันทึกสถานที่ใหม่</button></div>
+ </form>
+ {{else}}<div class="card p-6 text-muted">เฉพาะแอดมินหรือผู้ใช้แผนกเดียวกับโครงการ</div>{{end}}
+{{else}}
+ {{$s := $d.Site}}
+ <section class="card p-4"><h2 class="mb-2">ข้อมูลสถานที่</h2>
+  {{if $d.CanEdit}}
+  <div data-editlock>
+   <div class="flex justify-end mb-2"><button type="button" class="btn" data-editlock-btn>✏️ แก้ไข</button></div>
+   <div data-view>{{template "siteinfo" $d}}</div>
+   <div data-edit class="hidden"><form method="post" action="/projects/{{$p.ID}}/sites/{{$s.ID}}" class="ajax space-y-3">{{template "siteinputs" (dict "F" $d.SF)}}<div class="row-actions"><button class="btn btn-primary">บันทึก</button></div></form></div>
+  </div>
+  {{else}}{{template "siteinfo" $d}}{{end}}
+ </section>
+
+ <section class="card overflow-x-auto p-4"><h2 class="mb-2">มิเตอร์ ({{len $d.Meters}})</h2>
+  <table class="tbl mb-3"><thead><tr><th>หมายเลขเครื่องวัด</th><th>ชื่อ</th><th>วันติดตั้ง</th><th>วันเลิกใช้</th><th>ค่าเริ่มต้น A / B / C</th><th>จำนวนงวดที่กรอก</th><th>หมายเหตุ</th></tr></thead><tbody>
+  {{range $d.Meters}}<tr class="{{if .M.RemovedAt}}opacity-60{{end}}"><td class="font-semibold">{{.M.MeterNo}}</td><td>{{default "-" .M.Name}}</td><td>{{dateTH .M.InstalledAt}}</td>
+   <td>{{if .M.RemovedAt}}{{dateTH .M.RemovedAt}}{{else}}ใช้งาน{{end}}</td>
+   <td class="{{if .Init}}num{{else}}text-bad{{end}}">{{if .Init}}{{.Init}}{{else}}ยังไม่กรอก (คำนวณไม่ได้){{end}}</td><td class="text-center">{{.Readings}}</td><td>{{.M.Notes}}</td></tr>
+  {{else}}<tr><td colspan="7" class="text-center text-muted">ยังไม่มีมิเตอร์</td></tr>{{end}}
+  </tbody></table>
+  {{if $d.CanEdit}}<div class="space-y-2">
+   {{range $d.Meters}}<details class="box"><summary class="text-sm">✏️ แก้ไข / ปิดใช้งาน {{.M.MeterNo}}</summary>{{template "meterfields" (dict "F" .F "PID" $p.ID "SID" $s.ID)}}</details>{{end}}
+   <details class="box"><summary class="text-sm font-semibold">+ เพิ่มมิเตอร์ (เช่น ตัวที่ 3 กลางปี)</summary>{{template "meterfields" (dict "F" $d.NewMeter "PID" $p.ID "SID" $s.ID)}}</details>
+  </div>{{end}}
+ </section>
+
+ <section class="card p-4"><h2 class="mb-1">ตารางประเมินค่าจัดการพลังงานตลอดสัญญา {{$d.LifeYears}} ปี</h2>
+  {{if not $d.Complete}}<p class="mb-2 text-sm text-warn">ยังไม่ครบ ({{$d.FcCount}}/{{$d.LifeYears}} ปี) — เดือนที่ไม่มีประมาณการจะเทียบส่วนต่างไม่ได้</p>{{end}}
+  <script type="application/json" id="fc-init">{{json $d.FcJSON}}</script>
+  {{if $d.CanEdit}}
+  <form method="post" action="/projects/{{$p.ID}}/sites/{{$s.ID}}/forecast" class="ajax space-y-3">
+   <div data-forecast data-life="{{$d.LifeYears}}" data-basis="{{$d.Basis}}" data-locked="1" data-init="fc-init" data-fill-url="/forecast/fill"></div>
+   <div data-forecast-actions class="row-actions hidden"><button class="btn btn-primary">บันทึกตารางประเมิน</button></div>
+  </form>
+  {{else}}<div data-forecast data-life="{{$d.LifeYears}}" data-basis="{{$d.Basis}}" data-readonly="1" data-init="fc-init"></div>{{end}}
+
+  <h3 class="mb-1 mt-4">ประมาณการรายเดือนที่ใช้ค่าพิเศษ (override)</h3>
+  <table class="tbl mb-2"><thead><tr><th>งวดที่</th><th>เดือน</th><th>ปีที่</th><th>หน่วย/เดือน</th><th>บาท/เดือน</th><th>หมายเหตุ</th>{{if $d.CanEdit}}<th></th>{{end}}</tr></thead><tbody>
+  {{range $d.Overrides}}<tr><td class="text-center">{{.O.MonthNo}}</td><td>{{.Period}}</td><td class="text-center">{{.ContractYear}}</td><td class="num">{{kwh .O.Kwh}}</td>
+   <td class="num">{{if .O.Baht}}{{baht .O.Baht}}{{else}}(รายปี ÷ 12){{end}}</td><td>{{.O.Note}}</td>
+   {{if $d.CanEdit}}<td class="text-center"><form method="post" action="/projects/{{$p.ID}}/sites/{{$s.ID}}/overrides/{{.O.ID}}/delete" class="ajax" data-confirm="ลบ override งวดที่ {{.O.MonthNo}}?"><button class="btn btn-danger btn-sm">ลบ</button></form></td>{{end}}</tr>
+  {{else}}<tr><td colspan="7" class="text-center text-muted">ไม่มี</td></tr>{{end}}</tbody></table>
+  {{if $d.CanEdit}}<form method="post" action="/projects/{{$p.ID}}/sites/{{$s.ID}}/overrides" class="ajax space-y-2">
+   <div class="grid grid-4 gap-2">
+    <div><label class="lbl">งวดที่ (เช่น 1-3 หรือ 1,2,5)</label><input name="months" class="inp" required></div>
+    <div><label class="lbl">หน่วย/เดือน</label><input name="kwh" class="inp" required></div>
+    <div><label class="lbl">บาท/เดือน (ว่าง = รายปี ÷ 12)</label><input name="baht" class="inp"></div>
+    <div><label class="lbl">หมายเหตุ</label><input name="note" class="inp"></div></div>
+   <button class="btn btn-primary">บันทึก override</button></form>{{end}}
+ </section>
+{{end}}
+</div>
+{{define "siteinfo"}}{{$s := .Site}}<dl class="grid grid-4 gap-2 text-sm" style="margin:0">
+ <div><dt class="text-muted">วันที่เริ่มให้บริการ</dt><dd style="margin:0">{{dateTH $s.ServiceStart}}</dd></div>
+ <div><dt class="text-muted">งวดที่ 1</dt><dd style="margin:0">{{.FirstPeriodTH}}</dd></div>
+ <div><dt class="text-muted">ประเภทอัตรา</dt><dd style="margin:0">{{default "-" $s.TariffType}}</dd></div>
+ <div><dt class="text-muted">เขต กฟภ.</dt><dd style="margin:0">{{default "-" $s.PeaRegion}}</dd></div>
+ <div><dt class="text-muted">ขนาดติดตั้งตามสัญญา kWp</dt><dd style="margin:0">{{if $s.Kwp}}{{str $s.Kwp}}{{else}}-{{end}}</dd></div>
+ <div><dt class="text-muted">ขนาดติดตั้งจริง kWp</dt><dd style="margin:0">{{if $s.KwpActual}}{{str $s.KwpActual}}{{else}}-{{end}}</dd></div>
+ <div><dt class="text-muted">วันที่อ่านหน่วยตามปกติ</dt><dd style="margin:0">วันที่ {{$s.ReadDay}}</dd></div>
+ <div><dt class="text-muted">อัตราเสื่อมสภาพ</dt><dd style="margin:0">{{str $s.DegradationPct}}%/ปี</dd></div>
+</dl>{{end}}
+<script src="/static/projects.js?v={{.Version}}"></script>
+<script src="/static/forecast.js?v={{.Version}}"></script>

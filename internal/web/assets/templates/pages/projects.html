@@ -1,0 +1,16 @@
+<link rel="stylesheet" href="/static/projects.css?v={{.Version}}">
+<div class="space-y-4">
+ <div class="flex flex-wrap items-center justify-between gap-2"><h1>โครงการ / สถานที่ / มิเตอร์</h1>
+  {{if .CanEdit}}<a class="btn btn-primary" href="/projects/new">+ สร้างโครงการใหม่ / เพิ่มสถานที่</a>{{end}}</div>
+ <div class="card overflow-x-auto"><table class="tbl">
+  <thead><tr><th>#</th><th>ชื่อโครงการ</th><th>ประเภท</th><th>บริษัท</th><th>แผนก</th><th>สัญญา (ปี)</th><th>สถานที่</th><th>มิเตอร์</th><th>สถานะ</th></tr></thead><tbody>
+  {{range $i, $r := .Data.Rows}}<tr class="{{if not $r.Active}}opacity-60{{end}}">
+   <td class="text-center">{{add $i 1}}</td>
+   <td><a href="/projects/{{$r.ID}}" class="font-semibold">{{$r.Name}}</a>{{if $r.PeaNexusPhase}}<div class="text-xs text-muted">{{$r.PeaNexusPhase}}</div>{{end}}</td>
+   <td>{{if eq $r.ProjectType "single"}}สถานที่เดียว{{else}}Nationwide{{end}}</td>
+   <td>{{$r.Company}}</td><td>{{default "—" $r.Department}}</td><td class="text-center">{{$r.LifeYears}}</td>
+   <td class="text-center">{{$r.SiteCount}}</td><td class="text-center">{{$r.MeterCount}}</td>
+   <td class="text-center">{{if $r.Active}}ใช้งาน{{else}}ปิด{{end}}</td></tr>
+  {{else}}<tr><td colspan="9" class="text-center text-muted">ยังไม่มีโครงการ{{if .IsAdmin}} — ไปที่ตั้งค่าเพื่อนำเข้าข้อมูลตั้งต้นได้{{end}}</td></tr>{{end}}
+  </tbody></table></div>
+</div>

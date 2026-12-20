@@ -1,0 +1,37 @@
+<link rel="stylesheet" href="/static/projects.css?v={{.Version}}">
+{{$d := .Data}}
+<div class="space-y-4">
+ <h1>ตารางประมาณการตลอดอายุโครงการ เทียบผลจริง</h1>
+ <form method="get" action="/forecast" class="flex flex-wrap items-end gap-2 no-print" data-autosubmit>
+  <div><label class="lbl">โครงการ</label><select class="inp inp-auto" name="project" data-project-select>
+   {{range $d.Sel.Projects}}<option value="{{.ID}}" {{if eq .ID $d.Sel.ProjectID}}selected{{end}}>{{.Name}}</option>{{end}}</select></div>
+  <div><label class="lbl">สถานที่</label><select class="inp inp-auto" name="site" data-site-select>
+   <option value="">— เลือกสถานที่ —</option>
+   {{range $d.Sel.Projects}}{{$pid := .ID}}{{range .Sites}}<option value="{{.ID}}" data-project="{{$pid}}" {{if eq .ID $d.Sel.SiteID}}selected{{end}}>{{.Name}}</option>{{end}}{{end}}</select></div>
+  <button class="btn btn-sm">แสดง</button>
+ </form>
+ {{if not $d.Site}}<div class="card p-6 text-muted">เลือกสถานที่เพื่อดูตารางประมาณการ</div>
+ {{else}}
+ <div class="flex flex-wrap items-center justify-between gap-2">
+  <div class="text-sm text-muted">{{$d.Project.Name}} · {{$d.Site.Name}} · อายุสัญญา {{$d.Life}} ปี ({{$d.NMonths}} งวด) · งวดที่ 1 = {{$d.FirstPeriodTH}}</div>
+  <div class="flex gap-2 no-print"><a class="btn btn-sm" href="/api/export/forecast?site={{$d.Site.ID}}">ส่งออก Excel</a>
+   {{if .CanEdit}}<a class="btn btn-sm" href="/projects/{{$d.Project.ID}}/sites/{{$d.Site.ID}}">แก้ตารางประมาณการ</a>{{end}}</div></div>
+ <section class="card p-4"><h2 class="mb-2">หน่วยต่อปีสัญญา: จริง (แท่ง) เทียบประมาณการ (เส้น)</h2><div class="fc-chart">{{$d.YearChart}}</div></section>
+ <section class="card overflow-x-auto p-4"><h2 class="mb-2">สรุปรายปีสัญญา</h2>
+  <table class="tbl"><thead><tr><th>ปีที่</th><th>ช่วง</th><th>ประมาณการ หน่วย/ปี</th><th>ประมาณการ บาท/ปี</th><th>เดือนที่มีผลจริง</th><th>หน่วยจริง</th><th>ค่าจัดการจริง (บาท)</th><th>ส่วนต่างหน่วย %</th></tr></thead><tbody>
+  {{range $d.Years}}<tr><td class="text-center"><a class="fc-yearlink" href="/forecast?project={{$d.Sel.ProjectID}}&site={{$d.Sel.SiteID}}&year={{.YearNo}}">{{.YearNo}}</a></td>
+   <td class="text-xs">{{periodTH .From}} – {{periodTH .To}}</td>
+   <td class="num">{{if .FKwh}}{{kwh .FKwh}}{{else}}-{{end}}</td><td class="num">{{if .FBaht}}{{baht .FBaht}}{{else}}-{{end}}</td>
+   <td class="text-center">{{.Months}}</td><td class="num">{{if .Months}}{{kwh .Kwh}}{{else}}-{{end}}</td><td class="num">{{if .Months}}{{baht .Amount}}{{else}}-{{end}}</td>
+   <td class="num {{if .DiffPct}}{{if isNeg .DiffPct}}text-bad{{else}}text-ok{{end}}{{end}}">{{if .DiffPct}}{{pct .DiffPct}}{{else}}-{{end}}</td></tr>{{end}}
+  </tbody></table></section>
+ <section class="card p-4"><h2 class="mb-2">ปีสัญญาที่ {{$d.SelYear}}: รายเดือน</h2><div class="fc-chart">{{$d.MonthChart}}</div></section>
+ <details class="card p-4"><summary class="font-semibold">ตารางรายเดือนทั้งหมด ({{$d.NMonths}} งวด)</summary>
+  <div class="overflow-x-auto mt-2"><table class="tbl"><thead><tr><th>งวด</th><th>เดือน</th><th>ปีที่</th><th>ประมาณการ หน่วย</th><th>ประมาณการ บาท</th><th>ที่มา</th><th>หน่วยจริง</th><th>ส่วนต่าง</th><th>%</th></tr></thead><tbody>
+  {{range $d.Rows}}<tr class="{{if eq .ContractYear $d.SelYear}}bg-violet-50{{end}}"><td class="text-center">{{.MonthNo}}</td><td>{{periodTH .Period}}</td><td class="text-center">{{.ContractYear}}</td>
+   <td class="num">{{if .FKwh}}{{kwh .FKwh}}{{else}}-{{end}}</td><td class="num">{{if .FBaht}}{{baht .FBaht}}{{else}}-{{end}}</td><td class="text-xs">{{.Source}}</td>
+   <td class="num">{{if .Kwh}}{{kwh .Kwh}}{{else}}-{{end}}</td><td class="num">{{if .DiffKwh}}{{kwh .DiffKwh}}{{else}}-{{end}}</td>
+   <td class="num {{if .DiffPct}}{{if isNeg .DiffPct}}text-bad{{else}}text-ok{{end}}{{end}}">{{if .DiffPct}}{{pct .DiffPct}}{{else}}-{{end}}</td></tr>{{end}}
+  </tbody></table></div></details>
+ {{end}}
+</div>

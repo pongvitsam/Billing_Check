@@ -1,0 +1,12 @@
+<div class="card p-8 w-full max-w-sm">
+ <div class="text-center mb-4"><div class="text-2xl font-bold text-brand">Billing Check</div>
+ <div class="text-sm text-muted">ระบบตรวจค่าจัดการพลังงาน Solar Rooftop</div></div>
+ <form method="post" action="/login" class="space-y-4">
+  <input type="hidden" name="next" value="{{.Data.Next}}">
+  <div><label class="lbl" for="username">ชื่อผู้ใช้</label><input id="username" name="username" class="inp" autocomplete="username" required autofocus></div>
+  <div><label class="lbl" for="password">รหัสผ่าน</label><input id="password" name="password" type="password" class="inp" autocomplete="current-password" required></div>
+  {{if .Data.Error}}<div class="text-sm text-bad">{{.Data.Error}}</div>{{end}}
+  <button class="btn btn-primary w-full justify-center">เข้าสู่ระบบ</button>
+ </form>
+ <div class="text-xs text-muted text-center mt-4">เวอร์ชัน {{.Version}}</div>
+</div>

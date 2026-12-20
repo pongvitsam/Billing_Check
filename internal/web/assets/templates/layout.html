@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Billing Check</title>
+<link rel="stylesheet" href="/static/app.css?v={{.Version}}">
+<link rel="stylesheet" href="/static/pages.css?v={{.Version}}">
+</head>
+<body>
+{{if .Print}}
+<main class="content">{{template "flash" .}}{{template "page" .}}</main>
+{{else}}
+<div class="shell">
+  <header class="topbar no-print"><details><summary><b style="color:var(--brand)">Billing Check</b><span class="btn btn-sm">เมนู</span></summary>
+    <div style="max-height:75vh;overflow-y:auto;border-top:1px solid var(--line);margin-top:.5rem">{{template "nav" .}}<div style="padding:1rem">{{template "me" .}}</div></div></details></header>
+  <aside class="side no-print">
+    <a class="brand" href="/" style="text-decoration:none"><b>Billing Check</b><div class="text-xs text-muted">ตรวจค่าจัดการพลังงาน</div></a>
+    {{template "nav" .}}
+    <div class="me">{{template "me" .}}</div>
+  </aside>
+  <main class="content">{{template "flash" .}}{{template "page" .}}</main>
+</div>
+{{end}}
+<script src="/static/app.js?v={{.Version}}"></script>
+</body>
+</html>

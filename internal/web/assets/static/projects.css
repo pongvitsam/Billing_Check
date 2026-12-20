@@ -1,0 +1,43 @@
+/* โครงการ / สถานที่ / ประมาณการ / ตั้งค่า / ผู้ใช้ */
+.col-span-4{grid-column:span 4/span 4}.col-span-5{grid-column:span 5/span 5}.col-span-6{grid-column:span 6/span 6}
+@media(max-width:1023px){.col-span-2,.col-span-3,.col-span-4,.col-span-5,.col-span-6{grid-column:auto}}
+.ro-box{background:#f9fafb;border:1px solid #cfd4da;border-radius:6px;padding:5px 8px;font-size:.875rem;min-height:2rem}
+.bg-gray-50{background:#f9fafb}.bg-violet-50{background:#f5f3ff}.warn-row{background:#fffbeb}
+.panel{background:#f9fafb;border-radius:8px;padding:.75rem;font-size:.875rem}
+.dashed{border:1px dashed #a78bfa;background:rgba(243,239,253,.5);border-radius:8px;padding:.75rem;font-size:.875rem}
+.pjcrumb{font-size:.875rem}
+.form-msg{font-size:.875rem;margin-top:.5rem}.form-msg.ok{color:var(--ok)}.form-msg.err{color:var(--bad)}.form-msg span{display:block}
+.row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+details.box{border:1px solid var(--line);border-radius:6px;padding:.5rem}
+details.card>summary{font-weight:600}
+.inline-radio{display:flex;align-items:center;gap:.25rem;font-size:.875rem}
+.opacity-50{opacity:.5}.opacity-60{opacity:.6}
+.mono{font-family:ui-monospace,Consolas,monospace}
+/* ปุ่ม ? คำอธิบาย */
+.help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #38bdf8;background:#f0f9ff;color:#0369a1;font-size:10px;font-weight:700;line-height:1;cursor:pointer;margin-left:3px;vertical-align:top;position:relative;top:-5px;padding:0;font-family:inherit}
+.help:hover{background:#e0f2fe}
+.help-pop{position:fixed;z-index:60;width:320px;background:#fff;border:1px solid #bae6fd;border-radius:6px;padding:10px 12px;font-size:.75rem;line-height:1.6;color:#1f2937;box-shadow:0 6px 18px rgba(0,0,0,.15);white-space:pre-line;font-weight:400;text-align:left}
+/* ช่องวันที่ไทย */
+.thaidate{position:relative;display:flex;gap:4px}
+.thaidate .inp{min-width:7.5rem}
+.thaidate .td-native{position:absolute;right:0;top:100%;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.thaidate .bad,.inp.bad{border-color:#ef4444;background:#fef2f2}
+.td-hint{font-size:.75rem;color:var(--muted);margin-top:2px}
+/* เรท */
+.inp.rf-manual{border-color:#fbbf24;background:#fffbeb}
+/* ตารางประมาณการ */
+.fc-table input.inp{min-width:7rem;text-align:right}
+.fc-table th,.fc-table td{white-space:nowrap}
+.fc-table td.calc{background:rgba(245,243,255,.6);text-align:right}
+.fc-table tr.total td{font-weight:700;background:#fafafa}
+.fc-yr{font-size:10px;color:var(--muted)}
+.fc-chart{width:100%;height:auto;display:block}
+.fc-yearlink{display:inline-block;border-radius:999px;padding:1px 9px;background:#f3f4f6;color:#374151;font-size:.75rem;text-decoration:none}
+.fc-yearlink.on{background:var(--brand);color:#fff}
+.fc-yearlink:hover{text-decoration:none;background:#e5e7eb}.fc-yearlink.on:hover{background:var(--brand)}
+.tbl td.warn{color:var(--warn)}
+.logo-prev{height:56px;max-width:160px;object-fit:contain;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff}
+
+.hidden{display:none!important}
+.contents{display:contents}
+.mr-6{margin-right:1.5rem}.w-16{width:4rem}

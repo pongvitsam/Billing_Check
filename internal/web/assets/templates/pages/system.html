@@ -1,0 +1,60 @@
+<div class="max-w-4xl space-y-5">
+ <h1>ระบบ / อัพเดท</h1>
+ <div class="card p-4 space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+   <div><div class="text-sm text-muted">เวอร์ชันที่ติดตั้ง</div><div class="text-xl font-bold">{{.Version}}</div>
+    <div class="text-xs text-muted">แหล่งอัพเดท: <a href="https://github.com/{{.Data.Repo}}" target="_blank" rel="noopener">github.com/{{.Data.Repo}}</a></div></div>
+   <form method="post" action="/system/check"><button class="btn btn-primary" id="btn-check">🔄 ตรวจสอบการอัพเดท</button></form>
+  </div>
+  {{with .Data.Last}}
+   <div class="flash {{if eq .Status "error"}}err{{else}}ok{{end}}" style="margin:0">{{.Message}}
+    <div class="text-xs text-muted">ตรวจล่าสุด {{datetime .CheckedAt}}</div></div>
+   {{if .Latest}}<div class="text-sm">เวอร์ชันล่าสุดบน GitHub: <b>{{.Latest.Version}}</b>
+     {{if .Latest.Prerelease}}<span class="badge bg-amber">pre-release</span>{{end}}
+     {{if .Latest.URL}} · <a href="{{.Latest.URL}}" target="_blank" rel="noopener">ดูรายละเอียดรุ่น</a>{{end}}</div>
+    {{if .Latest.Notes}}<details><summary class="text-sm">มีอะไรใหม่</summary><div class="text-sm mt-2" style="white-space:pre-wrap">{{.Latest.Notes}}</div></details>{{end}}{{end}}
+   {{if .Available}}
+    <form method="post" action="/system/apply" data-confirm="ติดตั้งเวอร์ชัน {{.Latest.Version}}? ระบบจะสำรองฐานข้อมูลก่อน แล้วรีสตาร์ตตัวเองประมาณ 10–30 วินาที">
+     <button class="btn btn-primary">⬇ ติดตั้งเวอร์ชัน {{.Latest.Version}}</button></form>
+   {{end}}
+   {{if .Trace}}<details><summary class="text-xs text-muted">รายละเอียดการตรวจ (สำหรับไล่ปัญหา)</summary><pre class="trace">{{range .Trace}}{{.}}
+{{end}}</pre></details>{{end}}
+  {{else}}<div class="text-sm text-muted">ยังไม่ได้ตรวจสอบ — กดปุ่ม "ตรวจสอบการอัพเดท"</div>{{end}}
+  <div id="progress" class="hidden"><div class="text-sm font-semibold" id="progress-step"></div><div class="progress mt-2"><div style="width:100%;animation:none"></div></div></div>
+ </div>
+
+ <div class="card p-4"><h2>ตั้งค่าการอัพเดท</h2>
+  <form method="post" action="/system/settings" class="space-y-3 max-w-xl">
+   <div><label class="lbl">GitHub repository (owner/repo — ว่าง = ค่าเริ่มต้น)</label><input class="inp" name="repo" value="{{.Data.Settings.Repo}}" placeholder="pongvitsam/Billing_Check"></div>
+   <div><label class="lbl">GitHub token {{if .Data.Settings.HasToken}}(ตั้งไว้แล้ว — เว้นว่างเพื่อใช้ค่าเดิม){{else}}(ไม่บังคับ — ต้องใช้เมื่อ repository เป็น Private){{end}}</label>
+    <input class="inp" type="password" name="token" autocomplete="off" placeholder="github_pat_..."></div>
+   {{if .Data.Settings.HasToken}}<label class="chk"><input type="checkbox" name="clear_token" value="1"> ลบ token ที่บันทึกไว้</label>{{end}}
+   <div class="flex gap-4 flex-wrap"><label class="chk"><input type="checkbox" name="auto" {{if .Data.Settings.AutoCheck}}checked{{end}}> ตรวจหาอัพเดทอัตโนมัติทุก 6 ชั่วโมง</label>
+   <label class="chk"><input type="checkbox" name="prerelease" {{if .Data.Settings.Prerelease}}checked{{end}}> รวมรุ่นทดสอบ (pre-release)</label></div>
+   <button class="btn">บันทึกตั้งค่า</button>
+  </form></div>
+
+ <div class="card p-4"><div class="flex justify-between items-center"><h2>สำรองข้อมูล</h2>
+   <form method="post" action="/system/backup"><button class="btn btn-sm">สำรองตอนนี้</button></form></div>
+  <div class="text-xs text-muted mb-2">ข้อมูลทั้งหมดอยู่ในไฟล์เดียว: {{.Data.DataDir}} · ระบบสำรองให้อัตโนมัติก่อนอัพเดททุกครั้ง (เก็บ 20 ไฟล์ล่าสุด)</div>
+  {{if .Data.Backups}}<table class="tbl"><thead><tr><th>ไฟล์</th><th>เวลา</th><th>ขนาด</th><th></th></tr></thead><tbody>
+   {{range .Data.Backups}}<tr><td>{{.Name}}</td><td class="text-center">{{datetime .At}}</td><td class="num">{{fmt .Size 0}}</td><td class="text-center"><a href="/system/backup/{{.Name}}">ดาวน์โหลด</a></td></tr>{{end}}</tbody></table>
+  {{else}}<div class="text-sm text-muted">ยังไม่มีไฟล์สำรอง</div>{{end}}</div>
+</div>
+<script>
+(function(){
+ var box=document.getElementById('progress'),step=document.getElementById('progress-step');
+ var startVer={{json .Version}}, seenRun=false;
+ function poll(){
+  fetch('/system/status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+   var p=j.progress||{};
+   if(p.running||p.done){seenRun=true;box.classList.remove('hidden');step.textContent=p.step||'';}
+   if(p.error){box.classList.remove('hidden');step.textContent='ผิดพลาด: '+p.error;step.style.color='#b91c1c';return;}
+   if(j.version&&j.version!==startVer){location.reload();return;}
+   setTimeout(poll,seenRun?1500:4000);
+  }).catch(function(){ if(seenRun){box.classList.remove('hidden');step.textContent='กำลังรีสตาร์ตระบบ… (รอสักครู่ หน้านี้จะโหลดใหม่เอง)';} setTimeout(poll,2000)});
+ }
+ {{if .Data.Progress.Running}}seenRun=true;{{end}}
+ poll();
+})();
+</script>

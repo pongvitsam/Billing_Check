@@ -1,0 +1,252 @@
+<link rel="stylesheet" href="/static/readings.css?v={{.Version}}">
+<div class="space-y-4" id="rd-root">
+ <h1>กรอกเลขอ่านมิเตอร์รายเดือน</h1>
+ {{template "picker" dict "Sel" .Data.Sel "Action" "/readings" "ShowProject" true "ShowSite" true}}
+
+ {{if .Data.Site}}{{with .Data.Site}}
+ <div class="space-y-3">
+  <div class="card flex flex-wrap items-center gap-6 p-4 text-sm" style="column-gap:1.5rem;row-gap:.25rem">
+   <div style="font-size:1rem;font-weight:600">{{.SiteName}}</div>
+   <div>งวด <b>{{.PeriodLabel}}</b>{{if .RangeShort}}<span class="text-muted"> {{.RangeShort}}</span>{{end}}</div>
+   <div>งวดการจ่ายเงินที่ <b>{{.Index}}/{{.TotalPeriods}}</b></div>
+   <div>ปีสัญญาที่ <b>{{.ContractYear}}</b></div>
+   <div class="ml-auto flex gap-2">
+    <a class="btn" href="/report?project={{.ProjectID}}&site={{.SiteID}}&period={{.Period}}">ใบสรุป</a>
+    <a class="btn" href="/projects/{{.ProjectID}}/sites/{{.SiteID}}">ตั้งค่าสถานที่</a>
+   </div>
+  </div>
+
+  {{if .BeforeStart}}
+  <div class="card p-6 text-muted">งวดนี้อยู่ก่อนเริ่มให้บริการ (งวดที่ 1 = {{.FirstPeriodLabel}})</div>
+  {{else}}
+  <script type="application/json" id="rd-config">{{json .Config}}</script>
+  <div id="rd-msg" class="rd-toast no-print" hidden></div>
+
+  {{if .ReadOnly}}<div class="rd-box rd-box-gray">บัญชี Viewer — ดูข้อมูลได้อย่างเดียว แก้ไขไม่ได้</div>{{end}}
+  {{if .Verified}}
+  <div class="rd-box rd-box-violet">
+   งวดนี้ตรวจแล้วโดย {{.VerifiedBy}} {{if .VerifiedAt}}เมื่อ {{.VerifiedAt}}{{end}}{{if and .Locked (not .ReadOnly)}} — ล็อกการแก้ไข (ติดต่อแอดมินหรือผู้ใช้แผนกเดียวกับโครงการเพื่อปลดล็อก){{else}} — แอดมินและผู้ใช้แผนกเดียวกับโครงการแก้ไขได้ (บันทึก audit log){{end}}
+  </div>
+  {{end}}
+
+  {{if not .Locked}}
+  <section class="no-print card space-y-3 p-4" id="rd-ocr" hidden>
+   <div class="flex flex-wrap items-center gap-3">
+    <h2 style="margin:0">วางไฟล์ PDF / ภาพเอกสารบริษัท (อ่าน → คำนวณ → ตรวจทุกส่วน)</h2>
+    <label class="btn" style="cursor:pointer">เลือกไฟล์ภาพ / PDF
+     <input type="file" id="rd-ocr-file" accept="image/*,application/pdf,.pdf" hidden>
+    </label>
+    <div id="rd-ocr-drop" tabindex="0" class="flex-1 rd-drop">คลิกที่นี่แล้วกด <b>Ctrl+V</b> เพื่อวางภาพ หรือ<b>ลากไฟล์ PDF</b> / ภาพ ที่บริษัทส่งมาวาง</div>
+   </div>
+   <p class="text-xs text-muted" style="margin:0">PDF จากบริษัทอ่านข้อความในไฟล์ได้ตรงทุกตัว (แนะนำ) · อ่านเลขล่าสุดจากเอกสาร → โปรแกรมคำนวณส่วนอื่นเอง → ตรวจเทียบกับเอกสารทุกส่วน · อ่านในเบราว์เซอร์ ไม่ส่งภาพออกนอกเครื่อง · ภาพยิ่งชัด ยิ่งอ่านแม่น (แคปตอนซูมเอกสาร 125–150%) · แก้ไฟล์แล้ววางภาพใหม่ได้ทุกเมื่อ</p>
+   <div id="rd-ocr-out" class="text-sm"></div>
+  </section>
+  {{end}}
+  <section class="no-print card space-y-3 p-4" id="rd-check" hidden></section>
+
+  <section class="card overflow-x-auto p-4" id="rd-header" data-locked="{{if .Locked}}1{{end}}">
+   <div class="mb-2 flex flex-wrap items-baseline gap-2">
+    <h2 style="margin:0">สรุปค่าจัดการพลังงาน — หัวตาราง (ใช้ตรวจกับไฟล์บริษัท)<button type="button" class="rd-help" data-help="headerAuto">?</button></h2>
+    <span class="text-xs text-muted">ค่าอัตโนมัติทุกเดือน · แก้รายช่องได้เฉพาะงวดนี้ งวดถัดไปกลับเป็นอัตโนมัติ</span>
+    <span class="badge bg-amber" id="rd-hdr-count" {{if not .OverrideCount}}hidden{{end}}>แก้เฉพาะงวดนี้ <span>{{.OverrideCount}}</span> ช่อง</span>
+   </div>
+   <table class="tbl text-sm"><tbody>
+    {{range .Headers}}
+    <tr data-key="{{.Key}}" data-auto="{{.Auto}}" data-value="{{.Value}}" class="{{if .Override}}rd-ov{{end}}">
+     <td style="width:15rem" class="whitespace-nowrap">{{.Label}}{{if .Help}}<button type="button" class="rd-help" data-help="{{.Help}}">?</button>{{end}}</td>
+     <td>
+      <div class="rd-hview flex flex-wrap items-center gap-2">
+       {{if .ShortName}}<details class="text-sm rd-hshort"><summary>{{.ShortName}} <span class="text-xs text-muted">(ใบสรุปใช้ชื่อเต็ม — กดดู)</span></summary><div class="mt-1 text-muted rd-hfull">{{.Value}}</div></details>{{end}}
+       <span class="rd-hval{{if .Override}} font-semibold{{end}}" {{if .ShortName}}hidden{{end}}>{{.Value}}</span>
+       <span class="text-xs text-muted rd-hnote" {{if not .Override}}hidden{{end}}>(แก้เฉพาะงวดนี้ · ค่าอัตโนมัติ: <span class="rd-hauto">{{.Auto}}</span>)</span>
+      </div>
+      <div class="rd-hedit flex flex-wrap items-center gap-2" hidden>
+       <input class="inp rd-hinp" style="min-width:16rem;flex:1">
+       <button type="button" class="btn btn-primary" data-act="hsave">บันทึกเฉพาะงวดนี้</button>
+       <button type="button" class="btn" data-act="hcancel">ยกเลิก</button>
+      </div>
+     </td>
+     <td style="width:10rem" class="whitespace-nowrap text-right">
+      {{if eq .Key "readDate"}}<span class="text-xs text-muted">แก้ที่ช่อง “วันที่อ่านหน่วย”</span>
+      {{else if not $.Data.Site.Locked}}
+      <button type="button" class="rd-link" data-act="hedit">แก้ไข</button>
+      <button type="button" class="rd-link rd-link-bad" data-act="hclear" style="margin-left:.5rem" {{if not .Override}}hidden{{end}}>กลับเป็นอัตโนมัติ</button>
+      {{end}}
+     </td>
+    </tr>
+    {{end}}
+   </tbody></table>
+   <div id="rd-hdr-msg" class="mt-2 text-sm" hidden></div>
+  </section>
+
+  <form id="rd-form" method="post" action="/readings/save" class="space-y-4" data-locked="{{if .Locked}}1{{end}}" data-complete="{{if .Complete}}1{{end}}" autocomplete="off">
+   <input type="hidden" name="siteId" value="{{.SiteID}}">
+   <input type="hidden" name="period" value="{{.Period}}">
+
+   <section class="card grid gap-3 p-4 rd-info">
+    <div><label class="lbl">วันที่อ่านหน่วย</label><div class="rd-date" data-name="readDate" data-value="{{.ReadDate}}" data-required="1" {{if .Locked}}data-disabled="1"{{end}}></div></div>
+    <div><label class="lbl">ช่วงเวลาที่อ่านหน่วย (อัตโนมัติ)</label><div class="inp rd-ro" id="rd-range">{{.RangeText}}</div></div>
+    <div><label class="lbl">เลขที่เอกสารบริษัท (ไม่บังคับ)</label><input name="companyDocNo" class="inp" value="{{.DocNo}}" {{if .Locked}}disabled{{end}} placeholder="เช่น TCEMS007/010-2026"></div>
+    <div><label class="lbl">วันที่ออกเอกสาร (ไม่บังคับ · ว่าง = ใช้วันที่อ่านหน่วย)</label><div class="rd-date" data-name="issueDate" data-value="{{.IssueDate}}" {{if .Locked}}data-disabled="1"{{end}}></div></div>
+    <input type="hidden" name="companyKwh" value="{{.CompanyKwh}}">
+    <input type="hidden" name="companyAmount" value="{{.CompanyAmount}}">
+   </section>
+
+   <section class="card overflow-x-auto p-4">
+    <h2 class="mb-2">รายละเอียดการจัดการพลังงานไฟฟ้า — จำนวนเครื่องวัด {{.ActiveMeters}} เครื่อง</h2>
+    <table class="tbl" id="rd-meters">
+     <thead><tr>
+      <th style="width:9rem">เครื่องวัด</th><th>TOU Period</th>
+      <th>เลขอ่านครั้งก่อน (อัตโนมัติ)<button type="button" class="rd-help" data-help="previous">?</button></th>
+      <th>เลขอ่านครั้งล่าสุด (กรอก)</th>
+      <th>หน่วยเดือนนี้ (kWh)<button type="button" class="rd-help" data-help="usedKwh">?</button></th>
+     </tr></thead>
+     {{range $m := .Meters}}
+     <tbody class="rd-meter{{if not $m.Active}} rd-inactive{{end}}" data-meter="{{$m.ID}}" data-first="{{if $m.First}}1{{end}}" data-canov="{{if $m.CanOv}}1{{end}}" data-active="{{if $m.Active}}1{{end}}" data-baselock="{{if $m.Disabled}}1{{end}}">
+      {{range $ki, $r := $m.Rows}}
+      <tr>
+       {{if eq $ki 0}}
+       <td rowspan="4" style="vertical-align:top">
+        <div class="font-semibold">{{$m.No}}</div>
+        {{if $m.Name}}<div class="text-xs">{{$m.Name}}</div>{{end}}
+        {{if not $m.Active}}<div class="text-xs text-muted">ไม่ใช้งานในงวดนี้</div>{{end}}
+        {{if $m.Active}}
+        <div class="rd-mopts text-xs">
+         <div class="{{$m.StatusCls}}" data-role="status">{{$m.StatusLabel}}</div>
+         <div class="text-muted">ครั้งก่อนจาก: {{$m.PrevFrom}}</div>
+         {{if gt $m.GapMonths 0}}<div class="text-warn">เว้นการอ่าน {{$m.GapMonths}} เดือน</div>{{end}}
+         {{if $m.PrevEstimated}}<div class="text-warn">ครั้งก่อนเป็นค่าประมาณ (งวดก่อนมิเตอร์มีปัญหา)</div>{{end}}
+         <label class="rd-chk rd-orange"><input type="checkbox" name="m_{{$m.ID}}_problem" value="1" data-flag="problem" {{if $m.Problem}}checked{{end}}> มิเตอร์มีปัญหา</label>
+         <div class="rd-orange" data-role="problem-note" hidden>กรอกหน่วยเดือนนี้เอง และระบุสาเหตุในช่อง “หมายเหตุงวด” ด้านล่าง</div>
+         <label class="rd-chk"><input type="checkbox" name="m_{{$m.ID}}_reset" value="1" data-flag="reset" {{if $m.Reset}}checked{{end}}> เปลี่ยนมิเตอร์/รีเซ็ตเลข</label>
+         {{if $m.CanOv}}<label class="rd-chk"><input type="checkbox" name="m_{{$m.ID}}_prevov" value="1" data-flag="prevov" {{if $m.PrevOv}}checked{{end}}> {{$m.PrevOvLabel}}</label>{{end}}
+         {{if $m.CanRemove}}<label class="rd-chk text-bad"><input type="checkbox" name="m_{{$m.ID}}_remove" value="1" data-flag="remove"> ลบเลขอ่านงวดนี้</label>{{end}}
+         {{if $m.UpdatedBy}}<div class="text-muted">แก้ล่าสุด: {{$m.UpdatedBy}}</div>{{end}}
+         <input type="hidden" name="m_{{$m.ID}}_note" value="{{$m.Note}}">
+        </div>
+        {{end}}
+       </td>
+       {{end}}
+       <td class="whitespace-nowrap">{{$r.Label}}</td>
+       <td style="width:12rem">
+        <input name="m_{{$m.ID}}_prev_{{$r.K}}" class="inp num rd-amber-b" data-field="prev" data-k="{{$r.K}}" value="{{$r.PrevOv}}" inputmode="decimal" hidden>
+        {{if and $m.First $m.Active}}<input name="m_{{$m.ID}}_init_{{$r.K}}" class="inp num" data-field="init" data-k="{{$r.K}}" value="{{$r.Init}}" inputmode="decimal" placeholder="ครั้งก่อนตามเอกสาร" title="งวดแรก: เลขครั้งก่อนตามเอกสาร (บันทึกเป็นค่าเริ่มต้นมิเตอร์)" hidden>{{end}}
+        <div class="num px-2" data-role="prevtext" data-k="{{$r.K}}">{{$r.PrevText}}</div>
+       </td>
+       <td style="width:12rem">
+        <input name="m_{{$m.ID}}_latest_{{$r.K}}" class="inp num{{if and $m.NegOn (eq $r.K "on")}} rd-red{{end}}{{if and $m.NegOff (eq $r.K "off")}} rd-red{{end}}{{if and $m.NegHol (eq $r.K "hol")}} rd-red{{end}}" data-field="latest" data-k="{{$r.K}}" value="{{$r.Latest}}" inputmode="decimal" placeholder="{{if $m.Active}}กรอกเลขสะสม{{end}}">
+        <div class="text-center text-xs rd-orange" data-role="nolatest" hidden>— ไม่มีเลขอ่าน —</div>
+       </td>
+       <td class="num">
+        <span data-role="usage" data-k="{{$r.K}}">{{$r.UsageText}}</span>
+        <input name="m_{{$m.ID}}_manual_{{$r.K}}" class="inp num rd-orange-b" data-field="manual" data-k="{{$r.K}}" value="{{$r.Manual}}" inputmode="decimal" placeholder="กรอกหน่วย (kWh)" hidden>
+       </td>
+      </tr>
+      {{end}}
+      <tr class="total" style="border-bottom:2px solid #d1d5db">
+       <td class="text-center">รวม</td>
+       <td class="num" data-role="ptotal">{{$m.PrevTotal}}</td>
+       <td class="num" data-role="ltotal">{{$m.LatestTotal}}</td>
+       <td class="num" data-role="utotal">{{$m.UsageTotal}}</td>
+      </tr>
+      <tr data-role="resetrow" hidden>
+       <td colspan="5" class="rd-amber-bg">
+        <div class="grid grid-2 gap-2">
+         <div><div class="lbl">เลขสุดท้ายของมิเตอร์เก่า (บังคับ)</div><div class="flex gap-1">
+          {{range $r := $m.Rows}}<input name="m_{{$m.ID}}_oldfinal_{{$r.K}}" class="inp num" data-field="oldfinal" data-k="{{$r.K}}" placeholder="{{if eq $r.K "on"}}ON{{else if eq $r.K "off"}}OFF{{else}}HOL{{end}}" value="{{$r.OldFinal}}" inputmode="decimal">{{end}}
+         </div></div>
+         <div><div class="lbl">เลขเริ่มของมิเตอร์ใหม่ (ว่าง = 0)</div><div class="flex gap-1">
+          {{range $r := $m.Rows}}<input name="m_{{$m.ID}}_newstart_{{$r.K}}" class="inp num" data-field="newstart" data-k="{{$r.K}}" placeholder="{{if eq $r.K "on"}}ON{{else if eq $r.K "off"}}OFF{{else}}HOL{{end}}" value="{{$r.NewStart}}" inputmode="decimal">{{end}}
+         </div></div>
+        </div>
+       </td>
+      </tr>
+     </tbody>
+     {{end}}
+    </table>
+   </section>
+
+   <section class="card overflow-x-auto p-4">
+    <h2 class="mb-2">รายการคำนวณค่าจัดการพลังงาน (คำนวณอัตโนมัติ)</h2>
+    <div id="rd-calc">{{safeHTML .CalcHTML}}</div>
+   </section>
+
+   <div id="rd-persist" hidden>
+    <div class="rd-box rd-box-orange" id="rd-anomaly" {{if not .AnomalyWord}}hidden{{end}}>
+     <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="anomalyConfirmed" value="1" {{if .AnomalyConfirmed}}checked{{end}} {{if .Locked}}disabled{{end}}>
+      <span>ยืนยันว่าค่าหน่วย<span id="rd-anomaly-word">{{.AnomalyWord}}</span>ผิดปกตินี้ถูกต้อง</span></label>
+     <input name="anomalyNote" class="inp mt-2" placeholder="เหตุผล (เช่น ระบบหยุดซ่อม)" value="{{.AnomalyNote}}" {{if .Locked}}disabled{{end}}>
+    </div>
+    <div id="rd-note"><label class="lbl">หมายเหตุงวด</label><textarea name="billNote" class="inp" rows="2" {{if .Locked}}disabled{{end}}>{{.BillNote}}</textarea></div>
+   </div>
+
+   <div class="no-print rd-bar">
+    <button type="submit" class="btn btn-primary" id="rd-save" {{if .Locked}}disabled{{end}}>บันทึก</button>
+    {{if not .Verified}}
+    <button type="button" class="btn" id="rd-verify" data-verified="1" {{if or (not .Complete) .ReadOnly}}disabled{{end}} title="ต้องบันทึกให้ครบก่อน">✓ ตรวจแล้ว (ล็อก)</button>
+    {{else if .CanUnlock}}
+    <button type="button" class="btn btn-danger" id="rd-verify" data-verified="0">ปลดล็อก</button>
+    {{end}}
+
+    {{if not .ReadOnly}}
+    {{if .HasData}}
+    <div style="position:relative">
+     <button type="button" class="btn" id="rd-bill-open">แก้ไข/ยกเลิกบิล</button>
+     <div class="rd-pop" id="rd-bill-pop" hidden>
+      <div class="font-semibold">แก้ไข/ยกเลิกบิล งวด {{.Period}}</div>
+      <div class="space-y-2" style="margin-top:.5rem">
+       <div class="font-medium">แก้ไข</div>
+       <p class="text-xs text-muted" style="margin:0">แก้ตัวเลข/วันที่/ยอดบริษัทในฟอร์มด้านบน แล้วกด “บันทึก” ทับได้เลย — ค่าเดิมเก็บไว้ในประวัติการแก้ไข</p>
+       {{if .Verified}}{{if .CanUnlock}}<button type="button" class="btn text-xs" id="rd-unlock2">ปลดล็อกเพื่อแก้ไข</button>{{else}}<p class="text-xs text-bad" style="margin:0">งวดนี้ตรวจแล้ว (ล็อก) — ให้แอดมินหรือผู้ใช้แผนกเดียวกับโครงการปลดล็อกก่อน</p>{{end}}{{end}}
+      </div>
+      <div class="space-y-2 border-t" style="margin-top:.75rem;padding-top:.75rem">
+       <div class="font-medium text-bad">ยกเลิกบิลงวดนี้</div>
+       <p class="text-xs text-muted" style="margin:0">ลบเลขอ่านทุกมิเตอร์และข้อมูลงวดนี้ (ยกเลิกได้เฉพาะงวดล่าสุด) — กู้คืนได้ภายหลังด้วยปุ่ม “กู้คืนบิลที่ยกเลิก”</p>
+       <input class="inp" id="rd-cancel-reason" placeholder="เหตุผลที่ยกเลิก (บังคับ) เช่น กรอกผิดสถานที่">
+       <button type="button" class="btn btn-danger" id="rd-cancel" disabled data-needunlock="{{if and .Verified (not .CanUnlock)}}1{{end}}">ยกเลิกบิล</button>
+      </div>
+      <div class="text-right" style="margin-top:.5rem"><button type="button" class="rd-link text-muted" id="rd-bill-close">ปิด</button></div>
+     </div>
+    </div>
+    {{else if .Cancelled}}
+    <div class="rd-box rd-box-violet flex flex-wrap items-center gap-2">
+     <span>งวดนี้ถูกยกเลิกบิลเมื่อ {{.Cancelled.At}} โดย {{.Cancelled.By}}<span class="text-xs text-muted" style="display:block">{{.Cancelled.Detail}}</span></span>
+     <button type="button" class="btn" id="rd-restore" data-audit="{{.Cancelled.AuditID}}">↩ กู้คืนบิลที่ยกเลิก</button>
+    </div>
+    {{end}}
+    {{end}}
+    <div id="rd-result" class="text-sm"></div>
+   </div>
+  </form>
+  {{end}}
+ </div>
+ {{end}}
+
+ {{else if .Data.Project}}{{with .Data.Project}}
+ <div class="card overflow-x-auto p-4">
+  <div class="mb-3 flex flex-wrap gap-4 text-sm">
+   <span>สถานที่ทั้งหมด <b>{{.Count}}</b></span>
+   <span class="text-ok">ครบ/ตรวจแล้ว <b>{{.Done}}</b></span>
+   <span class="text-muted">ยังไม่กรอก <b>{{.Empty}}</b></span>
+   <span class="text-warn">ค่าผิดปกติ/ไม่ครบ <b>{{.Warn}}</b></span>
+   <span class="text-bad">ผิดพลาด <b>{{.Bad}}</b></span>
+   <span class="ml-auto">ค่าจัดการรวม (เฉพาะที่ครบ) <b>{{.Total}}</b> บาท</span>
+  </div>
+  <table class="tbl">
+   <thead><tr><th>#</th><th>สถานที่</th><th>มิเตอร์</th><th>งวดที่</th><th>หน่วยรวม (kWh)</th><th>ค่าจัดการ (บาท)</th><th>สถานะ</th><th></th></tr></thead>
+   <tbody>
+   {{range .Rows}}<tr>
+    <td class="text-center">{{.N}}</td><td>{{.SiteName}}</td><td class="text-center">{{.Meters}}</td><td class="text-center">{{.Index}}</td>
+    <td class="num">{{.Kwh}}</td><td class="num">{{.Amount}}</td>
+    <td class="text-center">{{template "statusbadge" .Status}}</td>
+    <td class="text-center"><a href="/readings?project={{$.Data.Sel.ProjectID}}&site={{.SiteID}}&period={{$.Data.Sel.Period}}">กรอก</a></td>
+   </tr>{{end}}
+   </tbody>
+  </table>
+ </div>
+ {{end}}
+ {{else}}
+ <div class="card p-6 text-muted">ยังไม่มีโครงการ — เพิ่มที่เมนู “โครงการ / สถานที่”</div>
+ {{end}}
+</div>
+<script src="/static/readings.js?v={{.Version}}" defer></script>

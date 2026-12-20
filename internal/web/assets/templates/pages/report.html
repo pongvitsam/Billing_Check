@@ -1,0 +1,29 @@
+<link rel="stylesheet" href="/static/report.css?v={{.Version}}">
+<div class="rpt-page">
+ <h1 class="no-print mb-3">ใบสรุปรายละเอียดการจัดการพลังงาน (รายเดือน) — 7 หน้า (ข้อมูลเลขอ่านมิเตอร์สะสมอยู่หน้าหลังสุด)</h1>
+ {{template "picker" dict "Sel" .Data.Sel "Action" "/report" "ShowProject" true "ShowSite" true}}
+ {{with .Data.Report}}
+ <div class="no-print flex flex-wrap items-center gap-2 mt-3">
+  <button type="button" class="btn btn-primary" data-print>พิมพ์ / บันทึก PDF</button>
+  <a class="btn" href="/export/report?site={{.SiteID}}&amp;period={{.Period}}">ส่งออก Excel</a>
+  <span class="text-sm text-muted">ไปที่หน้า:</span>
+  {{range .Layout.Pages}}<a href="#page-{{.N}}" class="badge bg-gray" title="{{.Label}}">{{.No}}</a>{{end}}
+  {{if lt .Layout.Total 7}}<span class="text-xs text-muted">(ปิดไว้ {{.Hidden}} หน้า ตามตั้งค่าโครงการ)</span>{{end}}
+  {{if not .R.Complete}}<span class="text-sm text-bad">ข้อมูลงวดนี้ยังไม่ครบ/มีค่าผิดปกติ — ตัวเลขอาจไม่สมบูรณ์</span>{{end}}
+  {{if .CheckBad}}<span class="badge bg-red">ไม่ตรงกับเอกสารบริษัท</span>{{end}}
+  {{if .CheckOK}}<span class="badge bg-green">ยอดตรงกับเอกสารบริษัท</span>{{end}}
+ </div>
+ <div class="rpt-sheets">
+  {{if .Layout.Has 1}}{{template "rpt_p1" .}}{{end}}
+  {{if .Layout.Has 2}}{{template "rpt_p2" .}}{{end}}
+  {{if .Layout.Has 3}}{{template "rpt_p3" .}}{{end}}
+  {{if .Layout.Has 5}}{{template "rpt_p5" .}}{{end}}
+  {{if .Layout.Has 6}}{{template "rpt_p6" .}}{{end}}
+  {{if .Layout.Has 7}}{{template "rpt_p7" .}}{{end}}
+  {{if .Layout.Has 4}}{{template "rpt_p4" .}}{{end}}
+ </div>
+ {{else}}
+ <div class="card p-6 text-muted mt-3">{{$.Data.Msg}}</div>
+ {{end}}
+</div>
+<script src="/static/report.js?v={{.Version}}"></script>

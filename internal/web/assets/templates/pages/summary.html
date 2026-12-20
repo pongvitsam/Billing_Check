@@ -1,0 +1,47 @@
+<div class="space-y-4">
+ <h1 class="no-print">สรุปค่าจัดการพลังงานรายโครงการ</h1>
+ {{template "picker" dict "Sel" .Data.Sel "Action" "/summary" "ShowProject" true "ShowSite" false}}
+ {{with .Data.Project}}
+ <div class="card print-page overflow-x-auto p-4">
+  <div class="no-print mb-3 flex gap-2">
+   <button type="button" class="btn btn-primary" data-print>พิมพ์ / บันทึก PDF</button>
+   <a class="btn" href="/export/summary?project={{.ID}}&amp;period={{$.Data.Sel.Period}}">ส่งออก Excel</a>
+  </div>
+  <h2 class="mb-1 text-lg font-semibold">{{.Name}} — งวด {{periodTHFull $.Data.Sel.Period}}</h2>
+  <p class="mb-3 text-sm text-muted">ยอดรวมนับเฉพาะสถานที่ที่ข้อมูลครบ {{$.Data.Totals.CompleteSites}}/{{$.Data.Totals.Sites}} สถานที่ (สถานที่ที่ยังไม่กรอก ผิดพลาด หรือค่าผิดปกติที่ยังไม่ยืนยัน จะไม่ถูกนับ)</p>
+  <table class="tbl">
+   <thead><tr>
+    <th>#</th><th>สถานที่</th><th>งวดที่</th><th>A (kWh)</th><th>B (kWh)</th><th>C (kWh)</th><th>รวม (kWh)</th>
+    <th title="ก่อนส่วนลด (ต่อเรท) = ROUND(หน่วย × อัตราค่าไฟฟ้าปกติ, 2)&#10;แถวรวม = ผลรวมของ A + B + C">ก่อนส่วนลด</th>
+    <th title="ค่าจัดการพลังงาน (ต่อเรท) = ROUND(หน่วย × เรทหลังส่วนลด, 2)&#10;แถวรวม = ผลรวมของ A + B + C (ปัดทีละเรทก่อนรวม ตามเอกสารบริษัท)&#10;ไม่รวม VAT">ค่าจัดการ</th>
+    <th title="ส่วนแบ่ง กฟภ. = ROUND(ค่าจัดการพลังงานรวม × % กฟภ., 2)&#10;คิดส่วน กฟภ. ก่อนเสมอ">กฟภ.</th>
+    <th title="ส่วนแบ่งบริษัท = ค่าจัดการพลังงานรวม − ส่วน กฟภ.&#10;(กฟภ. + บริษัท = ค่าจัดการรวมพอดีทุกครั้ง)">บริษัท</th>
+    <th title="ค่าจัดการรวม VAT = ค่าจัดการพลังงานรวม + VAT 7%">รวม VAT 7%</th>
+    <th title="ส่วนต่าง = จริง − ประมาณการ&#10;% = ส่วนต่างหน่วย ÷ ประมาณการหน่วย × 100&#10;ติดลบ = ผลิตได้ต่ำกว่าประมาณการ">ส่วนต่าง %</th>
+    <th>สถานะ</th>
+   </tr></thead>
+   <tbody>
+    {{range $i, $p := $.Data.Rows}}{{$r := $p.Ev.Result}}
+    <tr>
+     <td class="text-center">{{add $i 1}}</td>
+     <td><a href="/report?project={{$.Data.Project.ID}}&amp;site={{$p.Ctx.Site.ID}}&amp;period={{$.Data.Sel.Period}}">{{$p.Ctx.Site.Name}}</a></td>
+     <td class="text-center">{{if $p.Ev.BeforeStart}}-{{else}}{{$p.Ev.Index}}/{{$p.Ev.TotalPeriods}}{{end}}</td>
+     {{if $r.Complete}}
+     <td class="num">{{kwh $r.Kwh.On}}</td><td class="num">{{kwh $r.Kwh.Off}}</td><td class="num">{{kwh $r.Kwh.Hol}}</td><td class="num">{{kwh $r.TotalKwh}}</td>
+     <td class="num">{{baht $r.BaseAmount}}</td><td class="num">{{baht $r.Amount}}</td><td class="num">{{baht $r.PeaShare}}</td><td class="num">{{baht $r.CompanyShare}}</td>
+     <td class="num text-muted">{{baht $r.AmountInclVat}}</td><td class="num">{{if $r.DiffPct}}{{pct $r.DiffPct}}{{else}}-{{end}}</td>
+     {{else}}<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>{{end}}
+     <td class="text-center">{{template "statusbadge" $p.Status}}</td>
+    </tr>{{end}}
+    {{with $.Data.Totals}}
+    <tr class="total">
+     <td colspan="3">รวม</td>
+     <td class="num">{{kwh .KwhOn}}</td><td class="num">{{kwh .KwhOff}}</td><td class="num">{{kwh .KwhHol}}</td><td class="num">{{kwh .TotalKwh}}</td>
+     <td class="num">{{baht .BaseAmount}}</td><td class="num">{{baht .Amount}}</td><td class="num">{{baht .PeaShare}}</td><td class="num">{{baht .CompanyShare}}</td>
+     <td class="num text-muted">{{baht $.Data.Incl}}</td><td class="num">{{if $.Data.DiffPct}}{{pct $.Data.DiffPct}}{{end}}</td><td></td>
+    </tr>{{end}}
+   </tbody>
+  </table>
+ </div>
+ {{else}}<div class="card p-6 text-muted">ยังไม่มีโครงการ</div>{{end}}
+</div>

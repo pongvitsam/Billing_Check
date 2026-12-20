@@ -1,0 +1,29 @@
+Billing Check — ติดตั้งบน Windows Server (ไม่ต้องติดตั้ง Node.js / PostgreSQL / ฐานข้อมูลใด ๆ)
+==========================================================================================
+
+1) แตกไฟล์ zip นี้ไปไว้ที่โฟลเดอร์ถาวร เช่น  C:\BillingCheck\
+   (ข้อมูลทั้งหมดจะอยู่ใน C:\BillingCheck\data\ — โฟลเดอร์ย่อย backups\ เก็บไฟล์สำรองอัตโนมัติ)
+
+2) เปิด PowerShell แบบ "Run as administrator" แล้วรัน:
+       cd C:\BillingCheck
+       .\billing-check.exe install -addr :3000
+   โปรแกรมจะติดตั้งเป็น Windows Service ชื่อ BillingCheck (เริ่มเองเมื่อเปิดเครื่อง และรีสตาร์ตเองเมื่อล้มเหลว/หลังอัพเดท)
+
+3) เปิดพอร์ตให้เครื่องอื่นในเครือข่าย (ถ้าต้องการ):
+       New-NetFirewallRule -DisplayName "Billing Check" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
+
+4) เปิดเว็บ http://localhost:3000
+   - ผู้ใช้ครั้งแรก: admin   รหัสผ่านเริ่มต้นอยู่ในไฟล์  C:\BillingCheck\data\INITIAL_ADMIN_PASSWORD.txt
+     (เข้าสู่ระบบแล้วเปลี่ยนรหัสผ่านทันที และลบไฟล์นั้น)
+   - ลืมรหัสผ่าน:  .\billing-check.exe resetpw admin <รหัสผ่านใหม่อย่างน้อย 8 ตัว>
+
+5) อัพเดทเวอร์ชัน: เมนู "ระบบ / อัพเดท" → ปุ่ม "ตรวจสอบการอัพเดท" → "ติดตั้งเวอร์ชัน x.y.z"
+   (ระบบสำรองฐานข้อมูลก่อน ดาวน์โหลดจาก GitHub ตรวจ SHA-256 สลับไฟล์ แล้วรีสตาร์ตเอง)
+   ถ้า GitHub repository เป็น Private ให้ใส่ GitHub token (สิทธิ์ Contents: Read) ในหน้าเดียวกัน
+
+6) ย้ายข้อมูลจากระบบเดิม (Next.js + PostgreSQL):
+       .\bc-migrate.exe -pg "postgresql://postgres:รหัส@localhost:5432/billing_check" -data C:\BillingCheck\data
+   (ทำก่อนเริ่มใช้งานจริง ผู้ใช้เดิมล็อกอินด้วยรหัสผ่านเดิมได้)
+
+คำสั่งอื่น:  billing-check.exe stop | start | restart | uninstall | version
+ไฟล์ log:    C:\BillingCheck\data\logs\billing-check.log

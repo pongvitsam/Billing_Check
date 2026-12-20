@@ -1,0 +1,244 @@
+{{/* หน้าโครงการ: สร้างใหม่ (.Data.IsNew) / แก้ไข (หน้า /projects/{id}) */}}
+<link rel="stylesheet" href="/static/projects.css?v={{.Version}}">
+{{define "deptinput"}}<input name="department" class="inp" list="dl-dept" value="{{.Value}}" {{if .Locked}}readonly{{end}} placeholder="พิมพ์ หรือเลือกจากรายการ" autocomplete="off"><datalist id="dl-dept">{{range .Depts}}<option value="{{.}}">{{end}}</datalist>{{end}}
+
+{{define "projinfo"}}{{$i := .I}}
+<div class="grid grid-4 gap-3">
+ {{if not .IsNew}}<div class="col-span-4 flex flex-wrap gap-4 text-sm"><span class="lbl" style="align-self:center">ประเภทโครงการ *</span>
+  <label class="inline-radio"><input type="radio" name="projectType" value="nationwide" {{if eq $i.ProjectType "nationwide"}}checked{{end}}> Nationwide — หลายสถานที่ แบ่งเป็นระยะ/phase (เช่น กปภ.)</label>
+  <label class="inline-radio"><input type="radio" name="projectType" value="single" {{if eq $i.ProjectType "single"}}checked{{end}}> โครงการสถานที่เดียว (เช่น สถานีบริการน้ำมัน, โรงพยาบาล, มหาวิทยาลัย)</label></div>{{end}}
+ <div class="col-span-4"><label class="lbl">ชื่อโครงการ (ชื่อย่อ แสดงในโปรแกรม) *</label><input name="name" class="inp" value="{{$i.Name}}" required placeholder="เช่น กรมประมง เขตจตุจักร หรือ กปภ. ระยะที่ 3"></div>
+ <div class="col-span-4"><label class="lbl">ชื่อโครงการเต็ม (แสดงในใบสรุป) — ว่าง = ใช้ชื่อย่อ</label><input name="fullName" class="inp" value="{{$i.FullName}}" placeholder="โครงการจัดการพลังงานไฟฟ้าจากระบบผลิตไฟฟ้าพลังงานแสงอาทิตย์ที่ติดตั้งบนหลังคา (Solar Rooftop) ..."></div>
+ <div class="col-span-2"><label class="lbl">บริษัทผู้ให้บริการ *</label><input name="company" class="inp" value="{{$i.Company}}" required></div>
+ <div><label class="lbl">ผู้รับบริการ</label><input name="customer" class="inp" value="{{$i.Customer}}"></div>
+ <div><label class="lbl">ผู้ตรวจ (ชื่อผู้ตรวจโครงการนี้)</label><input name="inspector" class="inp" value="{{$i.Inspector}}"></div>
+ <div><label class="lbl">แผนกเจ้าของโครงการ (ผู้ใช้แผนกเดียวกันแก้ไขได้)</label>{{template "deptinput" (dict "Value" $i.Department "Locked" .DeptLocked "Depts" .Depts)}}</div>
+ <div data-if="nationwide"><label class="lbl">ระยะ / phase (อ้างอิง PEA NEXUS)</label><input name="peaNexusPhase" class="inp" value="{{$i.PeaNexusPhase}}" placeholder="เช่น กปภ. เฟส2"></div>
+ <div><label class="lbl">เลขที่สัญญา (บริษัท–กฟภ.)</label><input name="contractNo" class="inp" value="{{$i.ContractNo}}"></div>
+ <div><label class="lbl">เลขที่สัญญา (กฟภ.–ผู้รับบริการ)</label><input name="customerContractNo" class="inp" value="{{$i.CustomerContractNo}}"></div>
+ <div><label class="lbl">อายุสัญญา *</label><select name="lifeYears" class="inp"><option value="20" {{if eq $i.LifeYears 20}}selected{{end}}>20 ปี (240 งวด)</option><option value="25" {{if eq $i.LifeYears 25}}selected{{end}}>25 ปี (300 งวด)</option></select></div>
+ <div class="col-span-2"><span class="lbl">บาทประมาณการรายเดือนมาจากคอลัมน์ไหนของตารางข้อเสนอ *</span>
+  <label class="inline-radio"><input type="radio" name="forecastBasis" value="fee" {{if eq $i.ForecastBasis "fee"}}checked{{end}}> ค่าจัดการพลังงาน/ปี ÷ 12 (แบบ TC)</label>
+  <label class="inline-radio"><input type="radio" name="forecastBasis" value="savings" {{if eq $i.ForecastBasis "savings"}}checked{{end}}> ค่าผลประหยัด/ปี ÷ 12 (เช่น SPP)</label></div>
+ <div class="col-span-2"><span class="lbl">วิธีคิดส่วนแบ่ง</span><div class="text-sm">ส่วน กฟภ. = ROUND(ค่าจัดการ × % กฟภ., 2) ก่อน แล้ว <b>ส่วนบริษัท = ค่าจัดการ − ส่วน กฟภ.</b></div></div>
+ <div class="col-span-3 box" style="border:1px solid var(--line);border-radius:6px;padding:.75rem">
+  <input type="hidden" name="reportSettings" value="1">
+  <span class="lbl">หน้าใบสรุปรายเดือนที่แสดง (ติ๊กออก = ปิดหน้านั้น ให้ตรงกับไฟล์ที่บริษัทส่ง)</span>
+  <div class="grid grid-2 gap-2">{{range $i.Pages}}<label class="chk"><input type="checkbox" name="showPage" value="{{.N}}" {{if .Checked}}checked{{end}}> หน้า {{.N}} — {{.Label}}</label>{{end}}</div>
+  <span class="lbl mt-3">กรณีหลายเครื่องวัด (ตารางภาพรวมหน้า 1–3)</span>
+  <label class="inline-radio"><input type="radio" name="meterLayout" value="per_meter" {{if eq $i.MeterLayout "per_meter"}}checked{{end}}> แยกรายเครื่องวัด (หมายเลข + ชื่อ ทีละเครื่อง)</label>
+  <label class="inline-radio"><input type="radio" name="meterLayout" value="combined" {{if eq $i.MeterLayout "combined"}}checked{{end}}> รวมทุกเครื่องเป็นตารางเดียว</label>
+  <span class="lbl mt-3">คอลัมน์ "บาท" ในสถิติการจัดการพลังงานรายเดือน (ให้ตรงกับไฟล์บริษัท)</span>
+  <label class="inline-radio"><input type="radio" name="statsBaht" value="rate" {{if eq $i.StatsBaht "rate"}}checked{{end}}> อัตราหลังหักส่วนลด (บาท/หน่วย) — แบบ SPP</label>
+  <label class="inline-radio"><input type="radio" name="statsBaht" value="amount" {{if eq $i.StatsBaht "amount"}}checked{{end}}> ยอดเงินแต่ละอัตรา (บาท) — แบบ TC</label>
+ </div>
+ <div class="col-span-3"><label class="lbl">หมายเหตุ</label><input name="notes" class="inp" value="{{$i.Notes}}"></div>
+ {{if not .IsNew}}<label class="chk"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" {{if $i.Active}}checked{{end}}> ใช้งาน</label>{{end}}
+</div>{{end}}
+
+{{define "ratefields"}}
+<div class="space-y-3" data-ratefields>
+ <input type="hidden" name="mode" value="paid">
+ {{if .Effective}}<div style="max-width:20rem"><label class="lbl">วันที่เริ่มให้บริการ *</label><input type="date" name="effectiveFrom" data-thaidate required></div>{{end}}
+ <div class="overflow-x-auto"><table class="tbl" style="max-width:48rem">
+  <thead><tr><th>TOU</th><th>อัตราค่าไฟฟ้าปกติ (บาท/หน่วย) *<span data-help-key="baseRate"></span></th><th>เรทหลังส่วนลด (คำนวณให้ / แก้ได้) *<span data-help-key="paidRate"></span></th><th>ส่วนลดจริง<span data-help-key="actualDiscount"></span></th></tr></thead>
+  <tbody>
+   <tr><td class="whitespace-nowrap">RATE A (On-peak)</td><td><input name="baseOn" class="inp num" value="{{index .Base 0}}" required></td><td><input name="paidOn" class="inp num" value="{{if .Paid}}{{index .Paid 0}}{{end}}" required></td><td class="num text-xs text-muted" data-rf-actual></td></tr>
+   <tr><td class="whitespace-nowrap">RATE B (Off-peak)</td><td><input name="baseOff" class="inp num" value="{{index .Base 1}}" required></td><td><input name="paidOff" class="inp num" value="{{if .Paid}}{{index .Paid 1}}{{end}}" required></td><td class="num text-xs text-muted" data-rf-actual></td></tr>
+   <tr><td class="whitespace-nowrap">RATE C (Holiday)</td><td><input name="baseHol" class="inp num" value="{{index .Base 2}}" required></td><td><input name="paidHol" class="inp num" value="{{if .Paid}}{{index .Paid 2}}{{end}}" required></td><td class="num text-xs text-muted" data-rf-actual></td></tr>
+  </tbody></table></div>
+ <div class="flex flex-wrap items-end gap-3">
+  <div class="w-48"><label class="lbl">ส่วนลดตามสัญญา (%) *</label><input name="discountPct" class="inp num" value="{{.Disc}}" placeholder="เช่น 25 หรือ 15"></div>
+  <button type="button" class="btn btn-sm hidden" data-rf-reset>คำนวณจาก % ใหม่ทั้งหมด</button>
+  <span class="text-xs text-muted">เรทหลังส่วนลด = ROUND(เรทฐาน × (1 − ส่วนลด%), 4) · ช่องสีเหลือง = แก้เอง</span>
+ </div>
+ {{if .Extra}}<div class="grid grid-4 gap-2">
+  <div><label class="lbl">ใช้กับ</label><select name="siteId" class="inp"><option value="">ทุกสถานที่ในโครงการ</option>{{range .Sites}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></div>
+  <div class="col-span-3"><label class="lbl">หมายเหตุ</label><input name="rateNote" class="inp" placeholder="เช่น ตามสัญญาข้อ ..."></div></div>{{end}}
+</div>{{end}}
+
+{{define "meterlist"}}
+<div class="space-y-2" data-meterlist>
+ <table class="tbl" style="max-width:48rem"><thead><tr><th class="w-16">#</th><th>หมายเลขเครื่องวัด *</th><th>ชื่อ (อาคาร/จุดติดตั้ง)</th><th class="w-16"></th></tr></thead><tbody></tbody></table>
+ <template><tr><td class="text-center" data-ml-n></td><td><input name="meterNo" class="inp mono" placeholder="เช่น 213140424 หรือ WP079291" autocomplete="off"></td><td><input name="meterName" class="inp" placeholder="เช่น อาคารปลอดประสพ"></td><td class="text-center"><button type="button" class="linkbtn" data-ml-rm title="ลบแถวนี้">ลบ</button></td></tr></template>
+ <button type="button" class="btn" data-ml-add>+ เพิ่มเครื่องวัด</button><span class="ml-2 text-xs text-muted" data-ml-count></span>
+</div>{{end}}
+
+{{if .Data.IsNew}}
+<div class="space-y-4">
+ <div class="pjcrumb"><a href="/projects">โครงการ</a> / สร้างโครงการใหม่</div>
+ <h1>สร้างโครงการใหม่ / เพิ่มสถานที่</h1>
+ <p class="text-sm text-muted">ช่องที่มี * ต้องกรอก — ระบบไม่ให้บันทึกถ้าข้อมูลที่ใช้คำนวณยังไม่ครบ</p>
+ {{if .Data.NoDept}}<div class="card p-3 text-sm text-bad">บัญชีนี้ยังไม่มีแผนก — ให้แอดมินกำหนดแผนกที่หน้าผู้ใช้งานก่อน จึงจะสร้างโครงการได้</div>{{end}}
+ <script type="application/json" id="pj-existing">{{json .Data.Existing}}</script>
+ {{$hasEx := gt (len .Data.Existing) 0}}
+ <form method="post" action="/projects/new" class="ajax space-y-4" id="newproj" data-pre="{{.Data.Preselect}}">
+  <section class="card space-y-3 p-4"><h2>1) ข้อมูลโครงการ</h2>
+   <div class="flex flex-wrap gap-4 text-sm">
+    <label class="inline-radio"><input type="radio" name="projectType" value="single" {{if not .Data.Preselect}}checked{{end}}> โครงการสถานที่เดียว (เช่น กรมประมง, โรงพยาบาล, สถานีบริการน้ำมัน)</label>
+    <label class="inline-radio"><input type="radio" name="projectType" value="nationwide" {{if .Data.Preselect}}checked{{end}}> Nationwide — หลายสถานที่ แบ่งเป็นระยะ (เช่น กปภ.)</label>
+   </div>
+   <div class="panel" data-if="nationwide">
+    <label class="inline-radio mr-6" style="display:inline-flex"><input type="radio" name="projectMode" value="existing" {{if $hasEx}}checked{{else}}disabled{{end}}> เพิ่มสถานที่ในโครงการ Nationwide ที่มีอยู่</label>
+    <label class="inline-radio" style="display:inline-flex"><input type="radio" name="projectMode" value="new" {{if not $hasEx}}checked{{end}}> สร้างโครงการ Nationwide ใหม่ (ระยะใหม่)</label>
+    <div data-if="existingmode"><select id="existingSel" class="inp mt-2 max-w-xl">
+     {{range .Data.Existing}}<option value="{{.ID}}" {{if eq .ID $.Data.Preselect}}selected{{end}}>{{.Name}}{{if .Phase}} ({{.Phase}}){{end}} — {{.Sites}} สถานที่</option>{{end}}
+    </select></div>
+   </div>
+   <input type="hidden" name="existingProjectId" value="" data-if="existing">
+   <div data-if="existing">
+    <div class="grid grid-4 gap-3">
+     <div><div class="lbl">ชื่อโครงการ</div><div class="ro-box" data-ex="name"></div></div>
+     <div><div class="lbl">บริษัทผู้ให้บริการ</div><div class="ro-box" data-ex="company"></div></div>
+     <div><div class="lbl">เลขที่สัญญา (บริษัท–กฟภ.)</div><div class="ro-box" data-ex="contractNo"></div></div>
+     <div><div class="lbl">เลขที่สัญญา (กฟภ.–ผู้รับบริการ)</div><div class="ro-box" data-ex="customerContractNo"></div></div>
+     <div><div class="lbl">ระยะ / phase</div><div class="ro-box" data-ex="phase"></div></div>
+     <div><div class="lbl">อายุสัญญา</div><div class="ro-box" data-ex="life"></div></div>
+     <div><div class="lbl">บาทประมาณการจาก</div><div class="ro-box" data-ex="basis"></div></div>
+     <div><div class="lbl">ส่วนบริษัท</div><div class="ro-box">ค่าจัดการ − ส่วน กฟภ.</div></div>
+    </div>
+    <p class="text-xs text-muted mt-2">ใช้ข้อมูลของโครงการเดิมทั้งหมด — กรอกเฉพาะสถานที่ใหม่ด้านล่าง</p>
+   </div>
+   <div data-if="!existing">{{template "projinfo" (dict "I" .Data.Info "Depts" .Data.Departments "DeptLocked" (not .Data.IsAdmin) "IsNew" true)}}</div>
+  </section>
+
+  <section class="card p-4"><h2 class="mb-3">2) วันเริ่มให้บริการ และส่วนแบ่งค่าจัดการพลังงาน</h2>
+   <div class="grid grid-4 gap-3">
+    <div><label class="lbl">วันเริ่มให้บริการ *</label><input type="date" name="serviceStart" data-thaidate required></div>
+    <div data-if="existing"><div class="lbl">ส่วนแบ่ง กฟภ. (%)</div><div class="ro-box" data-ex="pea"></div></div>
+    <div data-if="existing"><div class="lbl">ส่วนแบ่งบริษัท (%)</div><div class="ro-box" data-ex="co"></div></div>
+    <div class="contents" data-if="!existing" data-share>
+     <div><label class="lbl">ส่วนแบ่ง กฟภ. (%) *</label><input name="peaSharePct" class="inp num" placeholder="เช่น 13.55" required autocomplete="off"></div>
+     <div><label class="lbl">ส่วนแบ่งบริษัท (%) *</label><input name="companySharePct" class="inp num" placeholder="เช่น 86.45" required autocomplete="off"></div>
+     <div style="align-self:end;padding-bottom:.5rem" class="text-xs text-muted">กรอกช่องใดช่องหนึ่ง อีกช่องคำนวณให้ (รวม 100%)<span data-help-key="shareInput"></span></div>
+    </div>
+   </div>
+   <p class="mt-2 text-sm">งวดที่ 1 (คำนวณอัตโนมัติเมื่อครบเดือน): <b data-firstperiod>—</b><span class="ml-2 text-xs text-muted">ส่วนแบ่ง/เรทมีผลตั้งแต่วันเริ่มให้บริการ</span></p>
+  </section>
+
+  <section class="card p-4"><h2 class="mb-3">3) เรทค่าไฟฐาน และส่วนลดตามสัญญา (ลูกค้า)</h2>
+   <div data-if="!existing">{{template "ratefields" (dict "Base" .Data.DefaultBase "Disc" "" "Paid" nil "Effective" false "Extra" false)}}</div>
+   <div data-if="existing" class="space-y-3">
+    <div class="text-sm" data-ex-ratetext></div>
+    <input type="hidden" name="siteRate" value="1" data-if="!hasrate">
+    <label class="chk"><input type="checkbox" name="siteRate" value="1" id="siteRateChk"> สถานที่นี้ใช้เรท/ส่วนลดต่างจากโครงการ</label>
+    <div data-if="siterate">{{template "ratefields" (dict "Base" .Data.DefaultBase "Disc" "" "Paid" nil "Effective" false "Extra" false)}}</div>
+   </div>
+  </section>
+
+  <section class="card space-y-3 p-4"><h2>4) สถานที่ และเครื่องวัด</h2>
+   <div class="grid grid-4 gap-3">
+    <div class="col-span-2"><label class="lbl" data-sitename-label>ชื่อสถานที่ *</label><input name="siteName" class="inp" required placeholder="เช่น สถานีผลิตน้ำแม่ริม กปภ.สาขาแม่ริม"></div>
+    <div><label class="lbl">ประเภทอัตรา</label><input name="tariffType" class="inp" value="3.2.2"></div>
+    <div><label class="lbl">เขต กฟภ.</label><input name="peaRegion" class="inp" placeholder="เช่น กฟน.1"></div>
+    <div><label class="lbl">ขนาดติดตั้งตามสัญญา kWp</label><input name="kwp" class="inp num"></div>
+    <div><label class="lbl">ขนาดติดตั้งจริง kWp</label><input name="kwpActual" class="inp num"></div>
+    <div class="col-span-2"><label class="lbl">หมายเหตุ</label><input name="siteNotes" class="inp"></div>
+   </div>
+   <div><div class="lbl mb-1">เครื่องวัด *</div>{{template "meterlist" .}}</div>
+  </section>
+
+  <section class="card p-4"><h2 class="mb-1">5) ตารางประเมินค่าจัดการพลังงานตลอดสัญญา <span data-life-label>20</span> ปี *</h2>
+   <p class="mb-2 text-xs text-muted">กรอกรายปีตามข้อเสนอโครงการ (ครบทุกปี) — วางข้อความตารางที่คัดลอกจาก Excel/PDF ให้ระบบอ่านตัวเลขได้ ระบบคำนวณรายเดือน/สะสม/รวมให้เอง</p>
+   <div data-forecast data-life="20" data-basis="fee" data-fill-url="/forecast/fill"></div>
+  </section>
+  <div class="row-actions"><button class="btn btn-primary" data-submit-label>สร้างโครงการ</button></div>
+ </form>
+</div>
+<script src="/static/projects.js?v={{.Version}}"></script>
+<script src="/static/forecast.js?v={{.Version}}"></script>
+<script src="/static/projects_new.js?v={{.Version}}"></script>
+
+{{else}}
+{{$d := .Data}}{{$p := $d.P}}
+<div class="space-y-4">
+ <div class="pjcrumb"><a href="/projects">โครงการ</a> / {{$p.Name}}</div>
+ <h1>{{$p.Name}} <span class="badge bg-gray" style="vertical-align:middle;font-weight:400">{{if eq $p.ProjectType "single"}}โครงการสถานที่เดียว{{else}}Nationwide{{if $p.PeaNexusPhase}} · {{$p.PeaNexusPhase}}{{end}}{{end}}</span></h1>
+ <div class="text-sm text-muted">ผู้ตรวจ: {{default "—" $p.Inspector}} · แผนก: {{default "—" $p.Department}}{{if not $d.CanEdit}} · (อ่านอย่างเดียว — แก้ไขได้เฉพาะแอดมินหรือผู้ใช้แผนกเดียวกัน){{end}}</div>
+
+ {{if $d.CanEdit}}
+ <details class="card p-4"><summary>✏️ ข้อมูลโครงการ (กดดินสอเพื่อแก้ไข)</summary>
+  <form method="post" action="/projects/{{$p.ID}}" class="ajax mt-3 space-y-3" id="editproj">
+   {{template "projinfo" (dict "I" $d.Info "Depts" $d.Departments "DeptLocked" (not $d.IsAdmin) "IsNew" false)}}
+   <div><div class="lbl mb-1">เขต กฟภ. และขนาดติดตั้ง (kWp) ของสถานที่</div><div class="space-y-2">
+    {{range $d.Sites}}<div class="grid grid-5 gap-2 items-end"><input type="hidden" name="siteIds" value="{{.ID}}"><div class="text-sm col-span-2">{{.Name}}</div>
+     <div><label class="lbl">เขต กฟภ.</label><input name="peaRegion_{{.ID}}" class="inp" value="{{.PeaRegion}}" placeholder="เช่น กฟน.1"></div>
+     <div><label class="lbl">ขนาดติดตั้งตามสัญญา kWp</label><input name="kwp_{{.ID}}" class="inp num" value="{{str .Kwp}}"></div>
+     <div><label class="lbl">ขนาดติดตั้งจริง kWp</label><input name="kwpActual_{{.ID}}" class="inp num" value="{{str .KwpActual}}"></div></div>{{end}}
+   </div></div>
+   <div class="row-actions"><button class="btn btn-primary">บันทึกข้อมูลโครงการ</button></div>
+  </form>
+ </details>
+ {{end}}
+
+ <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
+  <section class="card p-4">
+   <h2>ส่วนแบ่ง กฟภ. / บริษัท</h2>
+   <table class="tbl mb-3"><thead><tr><th>วันที่เริ่มให้บริการ</th><th>กฟภ. %</th><th>บริษัท %</th><th>หมายเหตุ</th></tr></thead><tbody>
+    {{range $d.Terms}}<tr><td>{{dateTH .EffectiveFrom}}</td><td class="num">{{str .PeaSharePct}}</td><td class="num">{{str .CompanySharePct}}</td><td>{{.Note}}</td></tr>
+    {{else}}<tr><td colspan="4" class="text-center text-bad">ยังไม่ได้ตั้งส่วนแบ่ง — คำนวณส่วน กฟภ./บริษัทไม่ได้</td></tr>{{end}}
+   </tbody></table>
+   {{if $d.CanEdit}}
+    {{range $d.Terms}}<details class="mb-2"><summary class="text-sm text-brand">✏️ แก้ไขส่วนแบ่ง (เริ่ม {{dateTH .EffectiveFrom}})</summary>
+     <form method="post" action="/projects/{{$p.ID}}/term" class="ajax mt-2 space-y-2"><input type="hidden" name="id" value="{{.ID}}">
+      <div class="grid grid-3 gap-2" data-share>
+       <div><label class="lbl">ส่วนแบ่ง กฟภ. (%) *</label><input name="peaSharePct" class="inp num" value="{{str .PeaSharePct}}" required autocomplete="off"></div>
+       <div><label class="lbl">ส่วนแบ่งบริษัท (%) *</label><input name="companySharePct" class="inp num" value="{{str .CompanySharePct}}" required autocomplete="off"></div>
+       <div style="align-self:end;padding-bottom:.5rem" class="text-xs text-muted">กรอกช่องใดช่องหนึ่ง อีกช่องคำนวณให้ (รวม 100%)<span data-help-key="shareInput"></span></div>
+       <div class="col-span-3"><label class="lbl">หมายเหตุ</label><input name="note" class="inp" value="{{.Note}}"></div></div>
+      <button class="btn btn-primary">บันทึกส่วนแบ่ง</button></form></details>
+    {{else}}<details class="mb-2" open><summary class="text-sm text-brand">✏️ ตั้งส่วนแบ่ง</summary>
+     <form method="post" action="/projects/{{$p.ID}}/term" class="ajax mt-2 space-y-2">
+      <div class="grid grid-3 gap-2" data-share>
+       <div><label class="lbl">ส่วนแบ่ง กฟภ. (%) *</label><input name="peaSharePct" class="inp num" required autocomplete="off"></div>
+       <div><label class="lbl">ส่วนแบ่งบริษัท (%) *</label><input name="companySharePct" class="inp num" required autocomplete="off"></div>
+       <div style="align-self:end;padding-bottom:.5rem" class="text-xs text-muted">กรอกช่องใดช่องหนึ่ง อีกช่องคำนวณให้ (รวม 100%)</div>
+       <div class="col-span-3"><label class="lbl">หมายเหตุ</label><input name="note" class="inp"></div></div>
+      <button class="btn btn-primary">บันทึกส่วนแบ่ง</button></form></details>{{end}}
+   {{end}}
+  </section>
+
+  <section class="card p-4">
+   <h2>อัตราค่าไฟฟ้าฐาน : อัตราค่าไฟฟ้าปกติ และเรทที่จ่ายจริง (ตามวันที่เริ่มให้บริการ)</h2>
+   <div class="overflow-x-auto"><table class="tbl mb-3">
+    <thead><tr><th rowspan="2">วันที่เริ่มให้บริการ</th><th rowspan="2">ใช้กับ</th><th colspan="3">อัตราค่าไฟฟ้าฐาน (ปกติ)</th><th colspan="3">หักส่วนลด {{$d.ProjDisc}}<span data-help-key="paidRate"></span></th><th rowspan="2">ส่วนลด<span data-help-key="actualDiscount"></span></th></tr>
+    <tr><th>On</th><th>Off</th><th>Hol</th><th>On</th><th>Off</th><th>Hol</th></tr></thead><tbody>
+    {{range $d.Rates}}<tr><td class="whitespace-nowrap">{{dateTH .From}}</td><td>{{if .SiteName}}{{.SiteName}}{{else}}ทุกสถานที่{{end}}</td>
+     <td class="num">{{index .Base 0}}</td><td class="num">{{index .Base 1}}</td><td class="num">{{index .Base 2}}</td>
+     <td class="num">{{index .Paid 0}}</td><td class="num">{{index .Paid 1}}</td><td class="num">{{index .Paid 2}}</td><td class="num">{{.Disc}}</td></tr>
+    {{else}}<tr><td colspan="9" class="text-center text-bad">ยังไม่ได้ตั้งเรท — คำนวณค่าจัดการไม่ได้</td></tr>{{end}}
+   </tbody></table></div>
+   {{if $d.CanEdit}}
+    {{range $d.Rates}}<details class="mb-2"><summary class="text-sm text-brand">✏️ แก้ไขเรท{{if .SiteName}} — {{.SiteName}}{{end}} (เริ่ม {{dateTH .From}})</summary>
+     <form method="post" action="/projects/{{$p.ID}}/rates/{{.ID}}" class="ajax mt-2 space-y-2">
+      {{template "ratefields" (dict "Base" .Base "Disc" .DiscEdit "Paid" .Paid "Effective" false "Extra" false)}}
+      <div class="row-actions"><button class="btn btn-primary">บันทึกเรท</button></div></form>
+     <form method="post" action="/projects/{{$p.ID}}/rates/{{.ID}}/delete" class="ajax mt-2" data-confirm="ลบเรทนี้?"><button class="btn btn-danger btn-sm">ลบเรทนี้</button></form></details>
+    {{end}}
+    <details class="mb-2"><summary class="text-sm text-brand">+ เพิ่มเรทใหม่ (ตามวันที่มีผล / เฉพาะสถานที่)</summary>
+     <form method="post" action="/projects/{{$p.ID}}/rates" class="ajax mt-2 space-y-2">
+      {{template "ratefields" (dict "Base" $d.DefaultBase "Disc" "" "Paid" nil "Effective" true "Extra" true "Sites" $d.Sites)}}
+      <div class="row-actions"><button class="btn btn-primary">บันทึกเรท</button></div></form></details>
+   {{end}}
+   <p class="mt-2 text-xs text-muted">ส่วนลด % = (1 − เรทจ่ายจริง ÷ เรทฐาน) × 100 · เรทเฉพาะสถานที่จะใช้แทนเรททั้งโครงการ</p>
+  </section>
+ </div>
+
+ <section class="card overflow-x-auto p-4">
+  <div class="mb-2 flex items-center justify-between"><h2 class="m-0">สถานที่ ({{len $d.Sites}})</h2>
+   {{if and $d.CanEdit $d.AddSiteURL}}<a class="btn btn-primary" href="{{$d.AddSiteURL}}">+ เพิ่มสถานที่</a>{{end}}</div>
+  <table class="tbl"><thead><tr><th>#</th><th>สถานที่</th><th>เขต</th><th>kWp ตามสัญญา</th><th>kWp จริง</th><th>เริ่มให้บริการ</th><th>งวดที่ 1</th><th>มิเตอร์</th><th>ประมาณการ (ปี)</th><th>สถานะ</th></tr></thead><tbody>
+  {{range $i, $s := $d.Sites}}<tr class="{{if not $s.Active}}opacity-50{{end}}"><td class="text-center">{{add $i 1}}</td>
+   <td><a href="/projects/{{$p.ID}}/sites/{{$s.ID}}">{{$s.Name}}</a></td><td>{{$s.PeaRegion}}</td>
+   <td class="num">{{if $s.Kwp}}{{str $s.Kwp}}{{else}}-{{end}}</td><td class="num">{{if $s.KwpActual}}{{str $s.KwpActual}}{{else}}-{{end}}</td>
+   <td>{{dateTH $s.ServiceStart}}</td><td>{{$s.FirstPeriod}}</td>
+   <td class="text-xs">{{range $j, $m := $s.MeterList}}{{if $j}}, {{end}}{{$m.MeterNo}}{{if $m.Name}} {{$m.Name}}{{end}}{{if $m.RemovedAt}} (เลิกใช้){{end}}{{end}}</td>
+   <td class="text-center {{if lt $s.ForecastCount $p.LifeYears}}text-warn{{end}}">{{$s.ForecastCount}}/{{$p.LifeYears}}</td>
+   <td class="text-center">{{if $s.Active}}ใช้งาน{{else}}ปิด{{end}}</td></tr>
+  {{else}}<tr><td colspan="10" class="text-center text-muted">ยังไม่มีสถานที่</td></tr>{{end}}
+  </tbody></table>
+ </section>
+</div>
+<script src="/static/projects.js?v={{.Version}}"></script>
+<script>(function(){var f=document.getElementById('editproj');if(!f)return;function r(){var c=f.querySelector('[name=projectType]:checked');PJ.applyIf({nationwide:!c||c.value==='nationwide'},f);}f.addEventListener('change',r);r();})();</script>
+{{end}}

@@ -1,0 +1,63 @@
+<link rel="stylesheet" href="/static/import.css?v={{.Version}}">
+<div class="space-y-4">
+ <h1>นำเข้า / ส่งออก Excel</h1>
+ <section class="card p-4">
+  <h2 class="mb-2 font-semibold">1) ดาวน์โหลดแม่แบบ</h2>
+  <p class="mb-2 text-sm text-muted">แม่แบบจะเติมเลขมิเตอร์ของโครงการไว้ให้ กรอกเลขอ่านสะสม Rate A/B/C ของแต่ละงวด (หลายงวดในไฟล์เดียวได้ — เหมาะกับนำเข้าข้อมูลย้อนหลังปี 2568–2569)</p>
+  <form action="/export/template" method="get" class="flex flex-wrap items-end gap-2">
+   <div><label class="lbl">โครงการ</label>
+    <select name="project" class="inp inp-auto">{{range .Data.Projects}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></div>
+   <div><label class="lbl">งวด (YYYY-MM)</label><input name="period" class="inp inp-auto" value="{{.Data.Period}}"></div>
+   <button class="btn">ดาวน์โหลดแม่แบบ .xlsx</button>
+  </form>
+ </section>
+
+ <section class="card p-4">
+  <h2 class="mb-2 font-semibold">2) อัปโหลดและตรวจก่อนบันทึก</h2>
+  {{if .CanEdit}}
+  <form action="/import/preview" method="post" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" data-import-upload>
+   <input type="file" name="file" accept=".xlsx" class="text-sm" required>
+   <button class="btn btn-primary">ตรวจไฟล์</button>
+  </form>
+  {{else}}<p class="text-sm text-muted">บัญชี Viewer ดูข้อมูลได้อย่างเดียว ไม่สามารถนำเข้าได้</p>{{end}}
+  {{range .Data.Errors}}<div class="mt-2 text-sm text-bad">• {{.}}</div>{{end}}
+  {{if .Data.Message}}<div class="mt-2 text-sm text-ok">{{.Data.Message}}</div>{{end}}
+
+  {{if .Data.Rows}}
+  <div class="mt-4 space-y-3">
+   <form action="/import/commit" method="post" class="flex flex-wrap items-center gap-3 text-sm" data-import-commit data-ok="{{.Data.OK}}" data-warn="{{.Data.Warn}}">
+    <input type="hidden" name="rows" value="{{.Data.RowsJSON}}">
+    <input type="hidden" name="filename" value="{{.Data.FileName}}">
+    <span>{{.Data.FileName}}: {{len .Data.Rows}} แถว</span>
+    <span class="badge bg-green">ผ่าน {{.Data.OK}}</span>
+    <span class="badge bg-amber">เขียนทับ {{.Data.Warn}}</span>
+    <span class="badge bg-red">ผิดพลาด (ข้าม) {{.Data.Err}}</span>
+    <label class="chk"><input type="checkbox" name="overwrite" {{if .Data.Overwrite}}checked{{end}}> อนุญาตให้เขียนทับค่าเดิม</label>
+    <button class="btn btn-primary" data-commit-btn>บันทึก {{.Data.OK}} แถว</button>
+   </form>
+   <div class="max-h-560">
+    <table class="tbl">
+     <thead><tr><th>แถว</th><th>มิเตอร์</th><th>สถานที่</th><th>งวด</th><th>วันที่อ่าน</th><th>A</th><th>B</th><th>C</th><th>ครั้งก่อน (รวม)</th><th>หน่วย</th><th>ผลตรวจ</th></tr></thead>
+     <tbody>
+      {{range .Data.Rows}}<tr class="{{if eq .Status "error"}}bg-bad-soft{{else if eq .Status "warn"}}bg-warn-soft{{end}}">
+       <td class="text-center">{{.Line}}</td><td>{{.MeterNo}}</td><td class="text-xs">{{.Site}}</td><td>{{.Period}}</td><td>{{.ReadDate}}</td>
+       <td class="num">{{.On}}</td><td class="num">{{.Off}}</td><td class="num">{{.Hol}}</td>
+       <td class="num">{{fmtd .Previous 4 ""}}</td><td class="num">{{fmtd .Kwh 4 ""}}</td>
+       <td class="text-xs">{{if eq .Status "ok"}}✓{{else}}{{join .Messages " · "}}{{end}}</td></tr>{{end}}
+     </tbody>
+    </table>
+   </div>
+  </div>
+  {{end}}
+ </section>
+
+ <section class="card p-4 text-sm">
+  <h2 class="mb-2 font-semibold">ส่งออก</h2>
+  <ul class="rpt-list">
+   <li>ใบสรุปรายเดือนต่อสถานที่ — เมนู “ใบสรุปรายเดือน” → ส่งออก Excel / พิมพ์ PDF</li>
+   <li>สรุปรายโครงการ (ทุกสถานที่) — เมนู “สรุปรายโครงการ” → ส่งออก Excel</li>
+   <li>ตารางประมาณการ 240/300 งวด — เมนู “ประมาณการ 20/25 ปี” → ส่งออก Excel</li>
+  </ul>
+ </section>
+</div>
+<script src="/static/import.js?v={{.Version}}"></script>

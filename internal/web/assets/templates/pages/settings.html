@@ -1,0 +1,30 @@
+<link rel="stylesheet" href="/static/projects.css?v={{.Version}}">
+{{$d := .Data}}
+<div class="space-y-4 max-w-3xl">
+ <h1>ตั้งค่า</h1>
+ <section class="card p-4"><h2 class="mb-2">เกณฑ์ค่าผิดปกติ (เทียบประมาณการ)</h2>
+  <form method="post" action="/settings/anomaly" class="ajax space-y-2">
+   <div class="grid grid-3 gap-3">
+    <div><label class="lbl">ต่ำกว่า (% ของประมาณการ)</label><input name="anomaly_low_pct" class="inp num" value="{{$d.Low}}" required></div>
+    <div><label class="lbl">สูงกว่า (% ของประมาณการ)</label><input name="anomaly_high_pct" class="inp num" value="{{$d.High}}" required></div></div>
+   <p class="text-xs text-muted">ตัวเลขที่อ่านได้นอกช่วงนี้ ระบบจะเตือนและให้ยืนยันก่อนบันทึก (ค่าเดิม 50 / 150)</p>
+   <button class="btn btn-primary">บันทึก</button></form></section>
+ <section class="card p-4"><h2 class="mb-2">ชั่วโมงแดดสูงสุด (Peak Sun Hours)</h2>
+  <form method="post" action="/settings/sun" class="ajax space-y-2">
+   <div style="max-width:12rem"><input name="peak_sun_hours" class="inp num" value="{{$d.Sun}}" required></div>
+   <p class="text-xs text-muted">ใช้ประเมิน kWh/kWp/วัน ในใบสรุป</p>
+   <button class="btn btn-primary">บันทึก</button></form></section>
+ <section class="card p-4"><h2 class="mb-2">ส่วนหัวใบสรุป (Letterhead)</h2>
+  <form method="post" action="/settings/letterhead" enctype="multipart/form-data" class="ajax space-y-3">
+   <div><label class="lbl">ข้อมูลบริษัท (หลายบรรทัดได้)</label><textarea name="companyInfo" class="inp" rows="4">{{$d.Letterhead.Info}}</textarea></div>
+   <div class="grid grid-2 gap-3">
+    <div><label class="lbl">โลโก้บริษัท (PNG/JPEG/WebP ไม่เกิน 400 KB)</label>{{if $d.Letterhead.CompanyLogo}}<img class="logo-prev" src="{{$d.Letterhead.CompanyLogo}}" alt="">
+     <label class="chk"><input type="checkbox" name="logoCompany_remove" value="1"> ลบโลโก้นี้</label>{{end}}<input type="file" name="logoCompany" accept="image/png,image/jpeg,image/webp"></div>
+    <div><label class="lbl">โลโก้ กฟภ.</label>{{if $d.Letterhead.PeaLogo}}<img class="logo-prev" src="{{$d.Letterhead.PeaLogo}}" alt="">
+     <label class="chk"><input type="checkbox" name="logoPea_remove" value="1"> ลบโลโก้นี้</label>{{end}}<input type="file" name="logoPea" accept="image/png,image/jpeg,image/webp"></div></div>
+   <button class="btn btn-primary">บันทึกส่วนหัว</button></form></section>
+ <section class="card p-4"><h2 class="mb-2">ข้อมูลตั้งต้น</h2>
+  <p class="text-sm text-muted mb-2">นำเข้าโครงการ กปภ. ระยะ 1–2 (PEA NEXUS) พร้อมสถานที่/มิเตอร์ และตัวอย่างแม่ริม งวด 1–10 — รันซ้ำได้ ไม่เขียนทับข้อมูลเดิม</p>
+  <form method="post" action="/settings/seed" class="ajax" data-confirm="นำเข้าข้อมูลตั้งต้น?"><button class="btn">นำเข้าข้อมูลตั้งต้นโครงการ กปภ. ระยะ 1–2 (PEA NEXUS)</button></form></section>
+</div>
+<script src="/static/projects.js?v={{.Version}}"></script>

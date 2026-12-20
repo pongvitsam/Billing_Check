@@ -1,0 +1,51 @@
+<table class="tbl">
+ <thead><tr>
+  <th>TOU Rate</th><th>ปริมาณพลังงานไฟฟ้า (หน่วย)</th>
+  <th>อัตราค่าไฟฟ้าปกติ<button type="button" class="rd-help" data-help="baseRate">?</button></th>
+  <th>หักส่วนลด {{.DiscText}}<button type="button" class="rd-help" data-help="paidRate">?</button></th>
+  <th>ก่อนส่วนลด (บาท)<button type="button" class="rd-help" data-help="baseLine">?</button></th>
+  <th>รวมเป็นเงิน (บาท) *ไม่รวม VAT<button type="button" class="rd-help" data-help="amountLine">?</button></th>
+ </tr></thead>
+ <tbody>
+ {{range .Rows}}<tr><td>{{.Label}}</td><td class="num">{{.Kwh}}</td><td class="num">{{.Base}}</td><td class="num">{{.Paid}}</td><td class="num">{{.BaseLine}}</td><td class="num">{{.Amount}}</td></tr>{{end}}
+  <tr class="total"><td>รวม</td><td class="num">{{.TotalKwh}}</td><td colspan="2"></td><td class="num">{{.BaseAmount}}</td><td class="num">{{.Amount}}</td></tr>
+  <tr><td colspan="5">ส่วนแบ่งค่าจัดการพลังงานให้ กฟภ. {{.PeaLabel}}<button type="button" class="rd-help" data-help="peaShare">?</button></td><td class="num font-semibold">{{.PeaShare}}</td></tr>
+  <tr><td colspan="5">ส่วนแบ่งค่าจัดการพลังงานให้บริษัทฯ {{.CompanyLabel}} (= ค่าจัดการ − ส่วน กฟภ.)<button type="button" class="rd-help" data-help="companyShare">?</button></td><td class="num font-semibold">{{.CompanyShare}}</td></tr>
+  {{if .ShowVat}}
+  <tr class="text-muted"><td colspan="5">ภาษีมูลค่าเพิ่ม {{.VatText}}% (ของค่าจัดการพลังงาน)<button type="button" class="rd-help" data-help="vat">?</button></td><td class="num">{{.Vat}}</td></tr>
+  <tr class="text-muted"><td colspan="5">ค่าจัดการพลังงานรวมภาษีมูลค่าเพิ่ม<button type="button" class="rd-help" data-help="amountInclVat">?</button></td><td class="num">{{.AmountInclVat}}</td></tr>
+  {{end}}
+ </tbody>
+</table>
+
+<div class="mt-4 grid grid-2 gap-4 rd-cols">
+ <table class="tbl">
+  <thead><tr><th></th><th>หน่วย/เดือน</th><th>บาท/เดือน (ก่อนส่วนลด)</th></tr></thead>
+  <tbody>
+   <tr><td>ประมาณการ (ข้อเสนอโครงการ)<button type="button" class="rd-help" data-help="forecastMonth">?</button></td><td class="num">{{.FKwh}}</td><td class="num">{{.FBaht}}</td></tr>
+   <tr><td>ผลิตได้จริง<button type="button" class="rd-help" data-help="actual">?</button></td><td class="num">{{.ActKwh}}</td><td class="num">{{.ActBaht}}</td></tr>
+   <tr class="total"><td>ส่วนต่าง ({{.DiffPct}})<button type="button" class="rd-help" data-help="diff">?</button></td><td class="num">{{.DiffKwh}}</td><td class="num">{{.DiffBaht}}</td></tr>
+  </tbody>
+ </table>
+ <div class="space-y-2 text-sm">
+  {{if .CheckShow}}
+  <div class="rd-box {{if .CheckBad}}rd-box-bad{{else}}rd-box-ok{{end}}">
+   <div class="font-semibold">เทียบกับเอกสารบริษัท<button type="button" class="rd-help" data-help="companyCheck">?</button></div>
+   {{if .CheckKwh}}<div>{{.CheckKwh}}</div>{{end}}
+   {{if .CheckAmount}}<div>{{.CheckAmount}}</div>{{end}}
+  </div>
+  {{end}}
+  {{if .Issues}}<ul class="rd-list">{{range .Issues}}<li class="{{if .Blocking}}text-bad{{else}}text-warn{{end}}">• {{.Message}}</li>{{end}}</ul>{{end}}
+  {{with .LowProd}}
+  <div class="rd-box rd-box-orange">
+   <div class="font-semibold">⚠ ผลิตได้ต่ำกว่าปกติ — ควรติดตามและหาสาเหตุก่อนยืนยัน</div>
+   <div>ผลิตได้ {{.Actual}} หน่วย ต่ำกว่าค่าปกติ {{.Expected}} หน่วย ({{.Pct}}) — คำนวณจาก {{.Kwp}} kWp × {{.Sun}} ชม. × {{.Days}} วัน</div>
+   <div class="text-xs">ตรวจสาเหตุ เช่น มิเตอร์/อินเวอร์เตอร์ขัดข้อง ระบบหยุดซ่อม เมฆมากฝนตกต่อเนื่อง หรือเลขอ่านผิด แล้วบันทึกไว้ในช่อง “หมายเหตุงวด”</div>
+  </div>
+  {{end}}
+  {{range .Warnings}}<div class="text-warn">• {{.}}</div>{{end}}
+  <div data-slot="anomaly"></div>
+  {{if .OKMsg}}<div class="text-ok">✓ ข้อมูลครบ คำนวณได้</div>{{end}}
+ </div>
+</div>
+<div class="mt-3" data-slot="note"></div>

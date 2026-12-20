@@ -1,0 +1,76 @@
+{{/* โครงหน้าใบสรุป A4 — ใช้คู่กัน: {{$d := dict "R" . "N" 3 "Title" "..." ...}}{{template "rpt_open" $d}}...{{template "rpt_close" $d}} */}}
+{{define "rpt_open"}}{{$me := .R.Me .N}}<section id="page-{{.N}}" class="card print-page rpt-sheet{{if .Flow}} rpt-flow{{end}}">
+{{if .Flow}}<div class="rpt-flowbox">{{else}}<div class="rpt-fit" data-fit data-min-scale="{{.MinScale}}"><div class="rpt-fit-in">{{end}}
+<div class="rpt-col">
+ <div class="rpt-bar"><span class="badge bg-soft text-brand">หน้าที่ {{$me.No}}/{{.R.Layout.Total}} ของไฟล์</span><span>ฉบับตรวจสอบโดยระบบ Billing Check</span></div>
+ {{if .Lh}}{{template "rpt_lh" .Lh}}{{end}}
+ {{if .Audience}}<div class="rpt-aud">{{.Audience}}</div>{{end}}
+ <div class="rpt-title">{{.Title}}</div>
+ {{if .DocHeader}}{{template "rpt_dochead" .R}}{{end}}
+ <div class="rpt-main">
+{{end}}
+{{define "rpt_close"}}{{$me := .R.Me .N}}
+ </div>
+ {{if and .Sub $me.Sub}}<div class="rpt-sub">หน้า {{$me.Sub}}/{{.R.Layout.DetailTotal}}</div>{{end}}
+</div>
+{{if .Flow}}</div>{{else}}</div></div>{{end}}
+</section>
+{{end}}
+
+{{define "rpt_lh"}}<div class="rpt-lh">
+ {{if .Logo}}<img src="{{.Logo}}" alt="" class="rpt-logo">{{else}}<div class="rpt-lh-fb">{{.Fallback}}</div>{{end}}
+ {{if .Rows}}<div class="rpt-lh-info">{{range $i, $r := .Rows}}<div{{if eq $i 0}} class="font-semibold"{{end}}>{{$r}}</div>{{end}}</div>{{end}}
+</div>{{end}}
+
+{{define "rpt_dochead"}}<div class="rpt-doc">
+ <div>เลขที่เอกสาร : <b>{{.DocNo}}</b></div>
+ <div class="text-right">วันที่ออกเอกสาร : <b>{{.IssueDate}}</b></div>
+ <div>รหัสเครื่องวัด : <b>{{.MeterNos}}</b></div>
+</div>{{end}}
+
+{{/* หัวตารางเอกสาร — ใช้: {{template "rpt_header" dict "R" . "V" "pea"}} */}}
+{{define "rpt_header"}}<table class="tbl rpt-mb5"><tbody>
+{{range .R.HeaderRows .V}}<tr><td class="rpt-hk">{{.K}}</td><td>{{.V}}{{if .V2}}<br>{{.V2}}{{end}}</td></tr>{{end}}
+</tbody></table>{{end}}
+
+{{define "rpt_overall"}}
+<h3 class="rpt-h3">รายละเอียดการจัดการพลังงานไฟฟ้าภาพรวม</h3>
+<table class="tbl rpt-mb5">
+ <thead>
+  <tr><th>จำนวนเครื่องวัด</th><th>{{len .Active}}</th><th>เครื่อง</th><th>ช่วงเวลาที่อ่านหน่วย</th><th>{{.OvRange}}</th></tr>
+  <tr><th>TOU Period</th><th>RATE ค่าไฟฟ้า</th><th>เลขที่อ่านหน่วยครั้งล่าสุด</th><th>เลขที่อ่านหน่วยครั้งก่อน</th><th>ปริมาณการใช้ไฟฟ้าเดือนปัจจุบัน (หน่วย)</th></tr>
+ </thead>
+ {{if .Multi}}{{range .OvBlocks}}<tbody>
+  <tr class="rpt-gray"><td class="text-center">{{.Idx}}</td><td colspan="2" class="text-center">หมายเลขเครื่องวัด {{.MeterNo}}{{if .Problem}} (มิเตอร์มีปัญหา — ใช้หน่วยที่กรอกเอง){{end}}</td><td colspan="2" class="text-right">{{.Name}}</td></tr>
+  {{range .Rows}}<tr><td>{{.Label}}</td><td>{{.Rate}}</td><td class="num">{{.Latest}}</td><td class="num">{{.Prev}}</td><td class="num">{{.Usage}}</td></tr>{{end}}
+  <tr><td colspan="2">{{.Total.Label}}</td><td class="num">{{.Total.Latest}}</td><td class="num">{{.Total.Prev}}</td><td class="num">{{.Total.Usage}}</td></tr>
+ </tbody>{{end}}
+ {{else}}<tbody>
+  {{range .OvRows}}<tr><td class="text-center">{{.Label}}</td><td class="text-center">{{.Rate}}</td><td class="num">{{.Latest}}</td><td class="num">{{.Prev}}</td><td class="num">{{.Usage}}</td></tr>{{end}}
+  <tr><td colspan="2" class="text-center">{{.OvTotal.Label}}</td><td class="num">{{.OvTotal.Latest}}</td><td class="num">{{.OvTotal.Prev}}</td><td class="num">{{.OvTotal.Usage}}</td></tr>
+ </tbody>{{end}}
+</table>
+{{if .Problems}}<p class="rpt-problem">{{.Problems}}</p>{{end}}
+{{end}}
+
+{{/* ใช้: {{template "rpt_calc" dict "R" . "Shares" true}} */}}
+{{define "rpt_calc"}}{{$r := .R}}
+<h3 class="rpt-h3">รายการคำนวณค่าจัดการพลังงานจากการผลิตพลังงานไฟฟ้า</h3>
+<table class="tbl">
+ <thead>
+  <tr><th rowspan="2">TOU Rate</th><th rowspan="2">ปริมาณพลังงานไฟฟ้า (หน่วย)</th><th colspan="2">อัตราค่าไฟฟ้าฐาน(บาท/หน่วย)</th><th rowspan="2">รวมเป็นเงิน (บาท)<br>*ไม่รวมภาษีมูลค่าเพิ่ม</th></tr>
+  <tr><th>อัตราค่าไฟฟ้าปกติ</th><th>หักส่วนลด {{$r.DiscLabel}}</th></tr>
+ </thead>
+ <tbody>
+  {{range $r.CalcRows}}<tr><td class="text-center">{{.Label}}</td><td class="num">{{.Kwh}}</td><td class="num">{{.Base}}</td><td class="num">{{.Paid}}</td><td class="num">{{.Amount}}</td></tr>{{end}}
+  <tr class="total"><td colspan="4"><u>รวมค่าจัดการพลังงานไฟฟ้าหลังหักส่วนลด</u></td><td class="num"><u>{{$r.CalcTotal}}</u></td></tr>
+  {{if .Shares}}
+  <tr class="total"><td colspan="4"><u>ส่วนแบ่งค่าจัดการพลังงานให้กฟภ. โดยคิดเป็น {{$r.PeaPct}}% จากผลรวมค่าพลังงานไฟฟ้าหลังหักส่วนลด</u></td><td class="num"><u>{{baht $r.R.PeaShare}}</u></td></tr>
+  <tr class="total"><td colspan="4"><u>ส่วนแบ่งค่าจัดการพลังงานให้บริษัทฯ โดยคิดเป็น {{$r.CoPct}}% จากผลรวมค่าพลังงานไฟฟ้าหลังหักส่วนลด</u></td><td class="num"><u>{{baht $r.R.CompanyShare}}</u></td></tr>
+  {{end}}
+ </tbody>
+</table>
+<p class="mt-3">การไฟฟ้าส่วนภูมิภาคได้ตรวจสอบและยืนยันว่าข้อมูลข้างต้นถูกต้อง</p>
+{{if $r.Note}}<p class="rpt-note">หมายเหตุ : {{$r.Note}}</p>{{end}}
+{{if $r.R.Issues}}<ul class="no-print rpt-issues">{{range $r.R.Issues}}<li>• {{.Message}}</li>{{end}}</ul>{{end}}
+{{end}}

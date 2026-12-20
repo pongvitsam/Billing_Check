@@ -1,0 +1,33 @@
+<div class="space-y-5">
+ <div class="flex flex-wrap items-end justify-between gap-3"><h1>ภาพรวม — งวด {{periodTHFull .Data.Sel.Period}}</h1>
+  {{template "picker" dict "Sel" .Data.Sel "Action" "/" "ShowProject" false "ShowSite" false}}</div>
+ <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+ {{range .Data.Projects}}{{$p := .P}}
+  <div class="card p-4">
+   <div class="flex justify-between items-start"><div><div class="font-semibold">{{$p.Name}}</div>
+    <div class="text-xs text-muted">{{default "—" $p.ContractNo}} · อายุ {{$p.LifeYears}} ปี</div></div>
+    <a class="text-sm" href="/readings?project={{$p.ID}}&period={{$.Data.Sel.Period}}">กรอก →</a></div>
+   <div class="progress mt-3"><div style="width:{{.DonePct}}%"></div></div>
+   <div class="text-xs text-muted mt-1">กรอกครบ {{.Done}}/{{.Running}} สถานที่</div>
+   <dl class="kv mt-3"><dt>หน่วยรวม</dt><dd class="num">{{kwh .Totals.TotalKwh}}</dd>
+    <dt>ค่าจัดการ (หลังส่วนลด)</dt><dd class="num font-semibold">{{baht .Totals.Amount}}</dd>
+    <dt>ส่วน กฟภ.</dt><dd class="num">{{baht .Totals.PeaShare}}</dd>
+    <dt>เทียบประมาณการ</dt><dd class="num {{if isNeg .DiffPct}}text-bad{{else}}text-ok{{end}}">{{if .DiffPct}}{{pct .DiffPct}}{{else}}-{{end}}</dd></dl>
+   <div class="flex flex-wrap gap-1 mt-3 text-xs">
+    <span class="badge bg-gray">ยังไม่กรอก {{index .Counts "empty"}}</span>
+    <span class="badge bg-amber">ไม่ครบ {{index .Counts "partial"}}</span>
+    <span class="badge bg-orange">ผิดปกติ {{index .Counts "anomaly"}}</span>
+    <span class="badge bg-red">ผิดพลาด/ไม่ตรง {{add (index .Counts "error") (index .Counts "mismatch")}}</span>
+    <span class="badge bg-violet">ตรวจแล้ว {{index .Counts "verified"}}</span></div>
+  </div>
+ {{else}}<div class="card p-4 text-muted">ยังไม่มีโครงการ — เริ่มที่เมนู "โครงการ / สถานที่"</div>{{end}}
+ </div>
+ <div class="card p-4"><h2>รายการที่ต้องดำเนินการ ({{len .Data.Problems}}{{if .Data.More}}+{{.Data.More}}{{end}})</h2>
+  {{if not .Data.Problems}}<div class="text-sm text-ok">ไม่มีรายการค้าง</div>{{else}}
+  <div class="max-h-480"><table class="tbl"><thead><tr><th>โครงการ</th><th>สถานที่</th><th>ผู้ตรวจ</th><th>สถานะ</th><th>รายละเอียด</th></tr></thead><tbody>
+  {{range .Data.Problems}}<tr><td class="whitespace-nowrap">{{.Project.Name}}</td>
+   <td><a href="/readings?project={{.Project.ID}}&site={{.Row.Ctx.Site.ID}}&period={{$.Data.Sel.Period}}">{{.Row.Ctx.Site.Name}}</a></td>
+   <td class="whitespace-nowrap">{{default "—" .Project.Inspector}}</td>
+   <td class="text-center">{{template "statusbadge" .Row.Status}}</td><td class="text-xs">{{.Issues}}</td></tr>{{end}}
+  </tbody></table></div>{{end}}</div>
+</div>

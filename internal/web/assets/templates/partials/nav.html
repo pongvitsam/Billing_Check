@@ -1,0 +1,22 @@
+{{define "navitem"}}<a href="{{.Href}}" class="{{if .On}}on{{end}}">{{.Label}}</a>{{end}}
+{{define "nav"}}{{$a := .Active}}<nav>
+ <a href="/" class="{{if eq $a "/"}}on{{end}}">ภาพรวม</a>
+ <a href="/readings" class="{{if eq $a "/readings"}}on{{end}}">กรอกเลขมิเตอร์</a>
+ <a href="/report" class="{{if eq $a "/report"}}on{{end}}">ใบสรุปรายเดือน</a>
+ <a href="/summary" class="{{if eq $a "/summary"}}on{{end}}">สรุปรายโครงการ</a>
+ <a href="/forecast" class="{{if eq $a "/forecast"}}on{{end}}">ประมาณการ 20/25 ปี</a>
+ <a href="/projects" class="{{if eq $a "/projects"}}on{{end}}">โครงการ / สถานที่</a>
+ <a href="/import" class="{{if eq $a "/import"}}on{{end}}">นำเข้า / ส่งออก Excel</a>
+ {{if .IsAdmin}}<div class="grp">ผู้ดูแลระบบ</div>
+ <a href="/users" class="{{if eq $a "/users"}}on{{end}}">ผู้ใช้งาน</a>
+ <a href="/audit" class="{{if eq $a "/audit"}}on{{end}}">ประวัติการแก้ไข</a>
+ <a href="/settings" class="{{if eq $a "/settings"}}on{{end}}">ตั้งค่า</a>
+ <a href="/system" class="{{if eq $a "/system"}}on{{end}}">ระบบ / อัพเดท{{if .Update}} <span class="badge bg-orange">ใหม่ {{.Update.Version}}</span>{{end}}</a>
+ {{end}}
+</nav>{{end}}
+{{define "me"}}<div style="font-size:.875rem"><div class="font-medium">{{.User.DisplayName}}</div>
+<div class="text-xs text-muted">{{roleLabel .User.Role}} · {{.User.Username}}</div>
+<div class="flex gap-3 mt-2"><a href="/account" class="text-xs">เปลี่ยนรหัสผ่าน</a>
+<form method="post" action="/logout" style="display:inline"><button class="linkbtn">ออกจากระบบ</button></form></div>
+<div class="text-xs text-muted mt-2">เวอร์ชัน {{.Version}}</div></div>{{end}}
+{{define "flash"}}{{if .Flash}}<div class="flash {{.Flash.Kind}} no-print">{{.Flash.Msg}}</div>{{end}}{{end}}

@@ -1,0 +1,33 @@
+<div class="space-y-4">
+ <h1>ประวัติการแก้ไข (audit log)</h1>
+ <form method="get" action="/audit" class="no-print flex flex-wrap items-end gap-2">
+  <div><label class="lbl">ประเภท</label>
+   <select name="entity" class="inp inp-auto">
+    {{range .Data.Entities}}<option value="{{.V}}" {{if eq .V $.Data.Entity}}selected{{end}}>{{.L}}</option>{{end}}
+   </select></div>
+  <div><label class="lbl">ค้นหา (รายละเอียด / ผู้ใช้ / เลขมิเตอร์)</label>
+   <input name="q" value="{{.Data.Q}}" class="inp" style="width:18rem"></div>
+  <button class="btn">ค้นหา</button>
+ </form>
+ <div class="card overflow-x-auto p-4">
+  <div class="mb-2 text-sm text-muted">ทั้งหมด {{.Data.Total}} รายการ</div>
+  <table class="tbl">
+   <thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>รายละเอียด</th><th>ค่าเดิม</th><th>ค่าใหม่</th></tr></thead>
+   <tbody>
+   {{range .Data.Rows}}<tr>
+    <td class="whitespace-nowrap">{{.Time}}</td>
+    <td>{{.User}}</td>
+    <td class="whitespace-nowrap">{{.Action}}</td>
+    <td>{{.Detail}}</td>
+    <td style="max-width:20rem">{{if .OldShort}}<details><summary class="text-xs au-sum">{{.OldShort}}</summary><pre class="au-pre">{{.OldFull}}</pre></details>{{else}}<span class="text-muted">-</span>{{end}}</td>
+    <td style="max-width:20rem">{{if .NewShort}}<details><summary class="text-xs au-sum">{{.NewShort}}</summary><pre class="au-pre">{{.NewFull}}</pre></details>{{else}}<span class="text-muted">-</span>{{end}}</td>
+   </tr>{{else}}<tr><td colspan="6" class="text-center text-muted">ไม่พบรายการ</td></tr>{{end}}
+   </tbody>
+  </table>
+  <div class="mt-3 flex gap-2 no-print">
+   {{if .Data.Prev}}<a class="btn" href="{{.Data.Prev}}">‹ ก่อนหน้า</a>{{end}}
+   {{if .Data.Next}}<a class="btn" href="{{.Data.Next}}">ถัดไป ›</a>{{end}}
+  </div>
+ </div>
+</div>
+<style>.au-sum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:20rem;display:block}.au-pre{white-space:pre-wrap;word-break:break-all;font-size:.75rem;margin:.25rem 0 0}</style>

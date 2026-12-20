@@ -1,0 +1,26 @@
+<link rel="stylesheet" href="/static/projects.css?v={{.Version}}">
+{{$d := .Data}}
+{{define "userform"}}
+<form method="post" action="/users" class="ajax space-y-2">
+ {{if .U}}<input type="hidden" name="id" value="{{.U.ID}}">{{end}}
+ <div class="grid grid-4 gap-2">
+  <div><label class="lbl">ชื่อผู้ใช้ *</label><input name="username" class="inp" value="{{if .U}}{{.U.Username}}{{end}}" required pattern="[A-Za-z0-9._-]{3,32}"></div>
+  <div><label class="lbl">ชื่อที่แสดง</label><input name="displayName" class="inp" value="{{if .U}}{{.U.DisplayName}}{{end}}"></div>
+  <div><label class="lbl">บทบาท</label><select name="role" class="inp">
+   <option value="ADMIN" {{if and .U (eq (str .U.Role) "ADMIN")}}selected{{end}}>แอดมิน</option>
+   <option value="USER" {{if or (not .U) (eq (str .U.Role) "USER")}}selected{{end}}>ผู้ใช้</option>
+   <option value="VIEWER" {{if and .U (eq (str .U.Role) "VIEWER")}}selected{{end}}>ดูอย่างเดียว</option></select></div>
+  <div><label class="lbl">แผนก</label><input name="department" class="inp" list="dl-dept" value="{{if .U}}{{.U.Department}}{{end}}"></div>
+  <div><label class="lbl">{{if .U}}รหัสผ่านใหม่ (ว่าง = ไม่เปลี่ยน){{else}}รหัสผ่าน *{{end}}</label><input type="password" name="password" class="inp" autocomplete="new-password" {{if not .U}}required{{end}}></div>
+  <label class="chk" style="align-self:end"><input type="checkbox" name="active" value="1" {{if or (not .U) .U.Active}}checked{{end}}> ใช้งาน</label>
+ </div><button class="btn btn-primary">{{if .U}}บันทึก{{else}}เพิ่มผู้ใช้{{end}}</button></form>{{end}}
+<div class="space-y-4">
+ <h1>ผู้ใช้งาน</h1>
+ <datalist id="dl-dept">{{range $d.Departments}}<option value="{{.}}">{{end}}</datalist>
+ <section class="card p-4"><h2 class="mb-2">เพิ่มผู้ใช้</h2>{{template "userform" (dict "U" nil)}}</section>
+ <section class="card overflow-x-auto p-4"><table class="tbl"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ</th><th>บทบาท</th><th>แผนก</th><th>สถานะ</th><th></th></tr></thead><tbody>
+ {{range $d.Users}}<tr class="{{if not .Active}}opacity-60{{end}}"><td>{{.Username}}</td><td>{{.DisplayName}}</td><td>{{roleLabel .Role}}</td><td>{{default "—" .Department}}</td><td>{{if .Active}}ใช้งาน{{else}}ปิด{{end}}</td>
+  <td><details><summary class="text-sm text-brand">แก้ไข</summary>{{template "userform" (dict "U" .)}}</details></td></tr>{{end}}
+ </tbody></table></section>
+</div>
+<script src="/static/projects.js?v={{.Version}}"></script>

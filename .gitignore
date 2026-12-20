@@ -1,0 +1,15 @@
+# Go
+/dist/
+/data/
+*.exe
+*.exe~
+*.test
+*.out
+/billing-check
+/bc-migrate
+# secrets
+.env*
+config.json
+# editor
+.vscode/
+.idea/
