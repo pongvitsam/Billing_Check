@@ -118,9 +118,9 @@ func (s *Server) readingsSave(w http.ResponseWriter, r *http.Request, u *store.U
 		rdJSON(w, 200, rdFail("งวดนี้อยู่ก่อนวันเริ่มให้บริการของสถานที่"))
 		return
 	}
-	// งวดที่ล็อก: แอดมิน หรือผู้ใช้แผนกเดียวกับโครงการ แก้ไขได้เลย
-	if ev.Bill != nil && ev.Bill.Verified && !CanEditDepartment(u, ctx.Project.Department) {
-		rdJSON(w, 200, rdFail("งวดนี้ตรวจแล้ว (ล็อก) — ต้องเป็นแอดมินหรือผู้ใช้แผนกเดียวกับโครงการจึงแก้ไขได้"))
+	// งวดที่ตรวจแล้วล็อกทุกคน (รวมแอดมิน) — ต้องปลดล็อกก่อน
+	if ev.Bill != nil && ev.Bill.Verified {
+		rdJSON(w, 200, rdFail("งวดนี้ตรวจแล้ว (ล็อก) — ต้องกดปุ่มปลดล็อกก่อนจึงจะแก้ไข/บันทึกได้ (แอดมินหรือผู้ใช้แผนกเดียวกับโครงการปลดล็อกได้)"))
 		return
 	}
 
@@ -434,7 +434,7 @@ func (s *Server) readingsCancel(w http.ResponseWriter, r *http.Request, u *store
 		rdJSON(w, 200, rdFail("ไม่พบสถานที่"))
 		return
 	}
-	project, err := s.St.GetProject(site.ProjectID)
+	_, err = s.St.GetProject(site.ProjectID)
 	if err != nil {
 		rdJSON(w, 200, rdFail("ไม่พบโครงการ"))
 		return
@@ -458,8 +458,8 @@ func (s *Server) readingsCancel(w http.ResponseWriter, r *http.Request, u *store
 		rdJSON(w, 200, rdFail(fmt.Sprintf(`ยกเลิกได้เฉพาะงวดล่าสุด — มีข้อมูลงวด %s แล้ว (งวดก่อนหน้าให้ใช้วิธีแก้ไขตัวเลขแทน เพราะงวดถัดไปใช้เลขอ่านงวดนี้เป็น "ครั้งก่อน")`, later)))
 		return
 	}
-	if bill != nil && bill.Verified && !CanEditDepartment(u, project.Department) {
-		rdJSON(w, 200, rdFail("งวดนี้ตรวจแล้ว (ล็อก) — ยกเลิกได้เฉพาะแอดมินหรือผู้ใช้แผนกเดียวกับโครงการ"))
+	if bill != nil && bill.Verified {
+		rdJSON(w, 200, rdFail("งวดนี้ตรวจแล้ว (ล็อก) — ต้องกดปุ่มปลดล็อกก่อนจึงจะยกเลิกได้"))
 		return
 	}
 	snap := store.BillSnapshot{SiteID: siteID, Period: period, Readings: []store.SnapReading{}}
@@ -558,8 +558,8 @@ func (s *Server) readingsHeader(w http.ResponseWriter, r *http.Request, u *store
 		return
 	}
 	ctx, ev := env.Ctx, env.Ev
-	if ev.Bill != nil && ev.Bill.Verified && !CanEditDepartment(u, ctx.Project.Department) {
-		rdJSON(w, 200, rdFail("งวดนี้ตรวจแล้ว (ล็อก) — ต้องเป็นแอดมินหรือผู้ใช้แผนกเดียวกับโครงการจึงแก้ไขได้"))
+	if ev.Bill != nil && ev.Bill.Verified {
+		rdJSON(w, 200, rdFail("งวดนี้ตรวจแล้ว (ล็อก) — ต้องกดปุ่มปลดล็อกก่อนจึงจะแก้ไข/บันทึกได้ (แอดมินหรือผู้ใช้แผนกเดียวกับโครงการปลดล็อกได้)"))
 		return
 	}
 	v := ""

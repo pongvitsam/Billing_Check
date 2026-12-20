@@ -235,7 +235,7 @@ func (e *rdEnv) canUnlock() bool { return CanEditDepartment(e.User, e.Ctx.Projec
 func (e *rdEnv) readOnly() bool { return e.User.Role == store.RoleViewer }
 
 func (e *rdEnv) locked() bool {
-	return e.readOnly() || (e.Ev.Bill != nil && e.Ev.Bill.Verified && !e.canUnlock())
+	return e.readOnly() || (e.Ev.Bill != nil && e.Ev.Bill.Verified) // งวดที่ตรวจแล้วล็อกทุกคน ต้องกด "ปลดล็อก" ก่อนจึงแก้ได้
 }
 
 // ค่าตั้งต้นของฟอร์มทั้งหมดจากข้อมูลที่บันทึกไว้
