@@ -31,7 +31,7 @@ details.card>summary{font-weight:600}
 .fc-table td.calc{background:rgba(245,243,255,.6);text-align:right}
 .fc-table tr.total td{font-weight:700;background:#fafafa}
 .fc-yr{font-size:10px;color:var(--muted)}
-.fc-chart{width:100%;height:auto;display:block}
+.fc-chart{width:100%;max-width:720px;height:auto;display:block;margin:0 auto}
 .fc-yearlink{display:inline-block;border-radius:999px;padding:1px 9px;background:#f3f4f6;color:#374151;font-size:.75rem;text-decoration:none}
 .fc-yearlink.on{background:var(--brand);color:#fff}
 .fc-yearlink:hover{text-decoration:none;background:#e5e7eb}.fc-yearlink.on:hover{background:var(--brand)}
