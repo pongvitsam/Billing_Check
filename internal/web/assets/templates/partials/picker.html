@@ -1,17 +1,8 @@
-{{/* ตัวเลือก โครงการ/สถานที่/งวด — ใช้: {{template "picker" dict "Sel" .Sel "Action" "/readings" "ShowProject" true "ShowSite" true}} */}}
+{{/* ตัวเลือก โครงการ/สถานที่/งวด (เหมือนระบบเดิม; สร้างด้วย JS ใน app.js) — ใช้: {{template "picker" dict "Sel" .Data.Sel "Action" "/readings" "ShowProject" true "ShowSite" true}} ; ซ่อนงวดด้วย "HidePeriod" true */}}
 {{define "picker"}}
-<form method="get" action="{{.Action}}" class="flex flex-wrap items-end gap-2 no-print" data-autosubmit>
- {{if .ShowProject}}<div><label class="lbl">โครงการ</label>
-  <select class="inp inp-auto" name="project" data-project-select>
-   {{range .Sel.Projects}}<option value="{{.ID}}" {{if eq .ID $.Sel.ProjectID}}selected{{end}}>{{.Name}}</option>{{end}}
-  </select></div>{{end}}
- {{if .ShowSite}}<div><label class="lbl">สถานที่</label>
-  <select class="inp inp-auto" name="site" data-site-select>
-   <option value="">— ทุกสถานที่ —</option>
-   {{range .Sel.Projects}}{{$pid := .ID}}{{range .Sites}}<option value="{{.ID}}" data-project="{{$pid}}" {{if eq .ID $.Sel.SiteID}}selected{{end}}>{{.Name}}</option>{{end}}{{end}}
-  </select></div>{{end}}
- <div><label class="lbl">งวด (เดือน)</label><input class="inp inp-auto" type="month" name="period" value="{{.Sel.Period}}"></div>
- <button class="btn btn-sm">แสดง</button>
+<form method="get" action="{{.Action}}" class="flex flex-wrap items-end gap-3 no-print" data-picker data-showproject="{{.ShowProject}}" data-showsite="{{.ShowSite}}" data-hideperiod="{{.HidePeriod}}">
+ <script type="application/json" data-picker-data>{{json .Sel}}</script>
+ <noscript><div class="text-xs text-bad">ต้องเปิด JavaScript เพื่อเลือกโครงการ/สถานที่/งวด</div></noscript>
 </form>
 {{end}}
 {{define "statusbadge"}}<span class="badge {{statusClass .Key}}">{{.Label}}</span>{{end}}

@@ -1,3 +1,7 @@
+@font-face{font-family:"Sarabun";font-weight:400;font-style:normal;font-display:swap;src:url(/static/fonts/sarabun-400.ttf) format("truetype")}
+@font-face{font-family:"Sarabun";font-weight:500;font-style:normal;font-display:swap;src:url(/static/fonts/sarabun-500.ttf) format("truetype")}
+@font-face{font-family:"Sarabun";font-weight:600;font-style:normal;font-display:swap;src:url(/static/fonts/sarabun-600.ttf) format("truetype")}
+@font-face{font-family:"Sarabun";font-weight:700;font-style:normal;font-display:swap;src:url(/static/fonts/sarabun-700.ttf) format("truetype")}
 :root{--background:#f6f7f9;--foreground:#1b1f24;--card:#fff;--muted:#6b7280;--line:#e3e6ea;--brand:#6d28d9;--brand-soft:#f3effd;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
