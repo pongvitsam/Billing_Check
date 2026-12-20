@@ -3,14 +3,14 @@
  * ใช้ตรรกะเดียวกับระบบเดิม (src/lib/ocr/*) ส่วน UI อยู่ใน assets/static/readings.js
  * ห้ามแก้ผลลัพธ์ที่ build แล้วด้วยมือ — แก้ไฟล์นี้หรือ src/lib/ocr แล้วรัน: (ใน legacy-nextjs ต้อง npm install ก่อน) node tools/build-ocr.mjs
  */
-import { fixThai, parseBillDocument, type BillDocResult, type MeterRef, type RowStatus, type Tk } from "../legacy-nextjs/src/lib/ocr/billDocument";
-import { hasExtras, parsePageExtras, type DocPage } from "../legacy-nextjs/src/lib/ocr/extraPages";
-import { mergeResults } from "../legacy-nextjs/src/lib/ocr/mergeResults";
-import { checkDocPeriod, type WrongPeriod } from "../legacy-nextjs/src/lib/ocr/docPeriod";
-import { loadImage, removeGridAndScale } from "../legacy-nextjs/src/lib/ocr/preprocess";
-import { isPdf, readPdfPages } from "../legacy-nextjs/src/lib/ocr/pdfPages";
-import { countChecks, showValue, verifyBill, type CheckItem, type ProgramSide } from "../legacy-nextjs/src/lib/ocr/verifyBill";
-import { D } from "../legacy-nextjs/src/lib/calc/decimal";
+import { fixThai, parseBillDocument, type BillDocResult, type MeterRef, type RowStatus, type Tk } from "../../legacy-nextjs/src/lib/ocr/billDocument";
+import { hasExtras, parsePageExtras, type DocPage } from "../../legacy-nextjs/src/lib/ocr/extraPages";
+import { mergeResults } from "../../legacy-nextjs/src/lib/ocr/mergeResults";
+import { checkDocPeriod, type WrongPeriod } from "../../legacy-nextjs/src/lib/ocr/docPeriod";
+import { loadImage, removeGridAndScale } from "../../legacy-nextjs/src/lib/ocr/preprocess";
+import { isPdf, readPdfPages } from "../../legacy-nextjs/src/lib/ocr/pdfPages";
+import { countChecks, showValue, verifyBill, type CheckItem, type ProgramSide } from "../../legacy-nextjs/src/lib/ocr/verifyBill";
+import { D } from "../../legacy-nextjs/src/lib/calc/decimal";
 
 const TOU: Tk[] = ["on", "off", "hol"];
 

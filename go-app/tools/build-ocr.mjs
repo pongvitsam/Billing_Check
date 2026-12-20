@@ -14,7 +14,7 @@ import path from "node:path";
 
 const here = import.meta.dirname; // go-app/tools
 const goApp = path.resolve(here, "..");
-const root = path.resolve(goApp, "legacy-nextjs"); // โปรเจกต์ Next.js เดิม (มี node_modules)
+const root = path.resolve(goApp, "../legacy-nextjs"); // โปรเจกต์ Next.js เดิม (มี node_modules)
 const out = path.join(goApp, "internal/web/assets/static/ocr");
 const nm = (p) => path.join(root, "node_modules", p);
 
