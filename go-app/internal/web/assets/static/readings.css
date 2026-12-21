@@ -46,13 +46,3 @@ tr.rd-ov{background:#fffbeb}
 .rd-date .rd-dtxt.bad{border-color:#ef4444;background:#fef2f2}
 .rd-date .rd-long{margin-top:2px;font-size:.75rem;color:var(--muted)}
 .rd-date .rd-err{margin-top:2px;font-size:.75rem;color:var(--bad)}
-.rd-calpop{position:absolute;left:0;top:100%;z-index:40;margin-top:4px;width:18rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:.75rem;box-shadow:0 6px 24px rgba(0,0,0,.18)}
-.rd-calpop .rd-chead{display:flex;gap:4px;margin-bottom:.5rem}
-.rd-calpop .rd-cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:.875rem}
-.rd-calpop .rd-cgrid button{border:0;background:none;border-radius:6px;padding:6px 0;cursor:pointer;font:inherit}
-.rd-calpop .rd-cgrid button:hover{background:var(--brand-soft)}
-.rd-calpop .rd-cgrid button.sel{background:var(--brand);color:#fff;font-weight:600}
-.rd-calpop .rd-cgrid button.today{border:1px solid var(--brand);color:var(--brand)}
-.rd-calpop .rd-cgrid button.sun{color:var(--bad)}
-.rd-calpop .rd-cgrid .dh{padding:4px 0;font-size:.75rem;font-weight:600;color:var(--muted)}
-.rd-calpop .rd-cfoot{display:flex;justify-content:space-between;margin-top:.5rem;font-size:.75rem}

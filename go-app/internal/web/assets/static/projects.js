@@ -160,14 +160,13 @@
       var txt = document.createElement('input'); txt.type = 'text'; txt.className = 'inp'; txt.inputMode = 'numeric'; txt.placeholder = 'วว/ดด/ปปปป (พ.ศ.)'; txt.required = required; txt.value = toTyped(iso); txt.autocomplete = 'off';
       if (h.disabled) txt.disabled = true;
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-sm'; btn.textContent = '📅'; btn.title = 'เลือกจากปฏิทิน';
-      var nat = document.createElement('input'); nat.type = 'date'; nat.className = 'td-native'; nat.tabIndex = -1; nat.value = iso;
       var hint = document.createElement('div'); hint.className = 'td-hint'; hint.textContent = toLong(iso);
       h.parentNode.insertBefore(wrap, h);
-      wrap.appendChild(h); wrap.appendChild(txt); wrap.appendChild(btn); wrap.appendChild(nat);
+      wrap.appendChild(h); wrap.appendChild(txt); wrap.appendChild(btn);
       wrap.parentNode.insertBefore(hint, wrap.nextSibling);
       function set(v, fromTyped) {
         var changed = h.value !== v;
-        h.value = v; nat.value = v;
+        h.value = v;
         if (!fromTyped) txt.value = toTyped(v);
         hint.textContent = toLong(v); hint.style.color = ''; txt.classList.remove('bad'); txt.setCustomValidity('');
         if (changed) h.dispatchEvent(new Event('change', { bubbles: true }));
@@ -181,8 +180,7 @@
         if (v === null) { txt.classList.add('bad'); txt.setCustomValidity('รูปแบบวันที่ไม่ถูกต้อง (เช่น 21/10/2569)'); hint.textContent = 'รูปแบบวันที่ไม่ถูกต้อง (เช่น 21/10/2569)'; hint.style.color = '#b91c1c'; }
         else set(v, false);
       });
-      nat.addEventListener('change', function () { set(nat.value, false); });
-      btn.addEventListener('click', function () { if (nat.showPicker) { try { nat.showPicker(); return; } catch (_) {} } nat.focus(); nat.click(); });
+      btn.addEventListener('click', function () { if (txt.disabled) return; window.ThaiCal.open(wrap, { iso: h.value, required: required, onPick: function (v) { set(v, false); txt.classList.remove('bad'); } }); });
     });
   }
   window.PJ.initThaiDate = initThaiDate;

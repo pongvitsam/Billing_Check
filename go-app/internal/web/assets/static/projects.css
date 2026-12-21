@@ -20,7 +20,7 @@ details.card>summary{font-weight:600}
 /* ช่องวันที่ไทย */
 .thaidate{position:relative;display:flex;gap:4px}
 .thaidate .inp{min-width:7.5rem}
-.thaidate .td-native{position:absolute;right:0;top:100%;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+
 .thaidate .bad,.inp.bad{border-color:#ef4444;background:#fef2f2}
 .td-hint{font-size:.75rem;color:var(--muted);margin-top:2px}
 /* เรท */

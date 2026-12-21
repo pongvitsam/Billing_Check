@@ -92,3 +92,62 @@
     }
   });
 })();
+
+// ปฏิทินภาษาไทย (ปี พ.ศ.) ใช้ร่วมกันทุกหน้า: ThaiCal.open(host, {iso, required, onPick}) — host ต้องเป็น element ที่ position:relative
+(function () {
+  var MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  var DAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+  function parse(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null; }
+  function daysIn(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
+  var openClose = null;
+  window.ThaiCal = {
+    open: function (host, opt) {
+      if (openClose) openClose();
+      var today = new Date(), cur = parse(opt.iso), sel = opt.iso || '';
+      var view = { y: cur ? cur.y : today.getFullYear(), m: cur ? cur.m : today.getMonth() };
+      var pop = document.createElement('div'); pop.className = 'rd-calpop'; host.appendChild(pop);
+      function close() { if (!pop) return; pop.remove(); pop = null; openClose = null; document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', esc); }
+      function outside(e) { if (!host.contains(e.target)) close(); }
+      function esc(e) { if (e.key === 'Escape') close(); }
+      function draw() {
+        var first = new Date(Date.UTC(view.y, view.m, 1)).getUTCDay(), n = daysIn(view.y, view.m);
+        var tIso = iso(today.getFullYear(), today.getMonth(), today.getDate());
+        var yrs = []; for (var y = today.getFullYear() - 15; y <= today.getFullYear() + 35; y++) yrs.push(y);
+        if (yrs.indexOf(view.y) < 0) { yrs.push(view.y); yrs.sort(function (p, q) { return p - q; }); }
+        var h = '<div class="rd-chead"><button type="button" class="btn" data-n="-1" title="เดือนก่อน">‹</button>' +
+          '<select class="inp" data-r="m">' + MONTHS.map(function (m, i) { return '<option value="' + i + '"' + (i === view.m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' +
+          '<select class="inp" data-r="y">' + yrs.map(function (y) { return '<option value="' + y + '"' + (y === view.y ? ' selected' : '') + '>พ.ศ. ' + (y + 543) + '</option>'; }).join('') + '</select>' +
+          '<button type="button" class="btn" data-n="1" title="เดือนถัดไป">›</button></div><div class="rd-cgrid">';
+        DAYS.forEach(function (d, i) { h += '<div class="dh' + (i === 0 ? ' sun' : '') + '">' + d + '</div>'; });
+        for (var i = 0; i < first; i++) h += '<div></div>';
+        for (var d = 1; d <= n; d++) {
+          var v = iso(view.y, view.m, d), c = [];
+          if (v === sel) c.push('sel'); else if (v === tIso) c.push('today'); else if ((first + d - 1) % 7 === 0) c.push('sun');
+          h += '<button type="button" data-d="' + v + '" class="' + c.join(' ') + '">' + d + '</button>';
+        }
+        h += '</div><div class="rd-cfoot"><button type="button" class="rd-link" data-t="today">วันนี้</button>' + (opt.required ? '' : '<button type="button" class="rd-link text-muted" data-t="clear">ล้างค่า</button>') + '<button type="button" class="rd-link text-muted" data-t="close">ปิด</button></div>';
+        pop.innerHTML = h;
+      }
+      pop.addEventListener('click', function (e) {
+        var t = e.target.closest('button'); if (!t) return;
+        e.preventDefault();
+        if (t.dataset.n) { var s = +t.dataset.n; view = { y: view.y + Math.floor((view.m + s) / 12), m: (((view.m + s) % 12) + 12) % 12 }; draw(); }
+        else if (t.dataset.d) { opt.onPick(t.dataset.d); close(); }
+        else if (t.dataset.t === 'today') { opt.onPick(iso(today.getFullYear(), today.getMonth(), today.getDate())); close(); }
+        else if (t.dataset.t === 'clear') { opt.onPick(''); close(); }
+        else if (t.dataset.t === 'close') close();
+      });
+      pop.addEventListener('change', function (e) {
+        if (!e.target.matches('select[data-r]')) return;
+        e.stopPropagation();
+        if (e.target.dataset.r === 'm') view.m = +e.target.value; else view.y = +e.target.value;
+        draw();
+      });
+      document.addEventListener('mousedown', outside); document.addEventListener('keydown', esc);
+      openClose = close; draw();
+      return close;
+    }
+  };
+})();
