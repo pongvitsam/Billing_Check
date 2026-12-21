@@ -323,11 +323,13 @@
   function aggMeterOf(ms) {
     if (!ms.length) return null;
     function sumT(f) { var o = {}; for (var i = 0; i < 3; i++) { var k = TK3[i], t = 0; for (var j = 0; j < ms.length; j++) { var v = f(ms[j], k); if (v == null || v === '') { o = null; break; } t += Math.round(Number(v) * 10000); } if (!o) return null; o[k] = (t / 10000).toFixed(4); } return o; }
+    // ผลรวมรายอัตรา: ถ้ายังมีเครื่องที่ไม่ได้กรอก ช่องนั้น = null (ต้องเป็น object เสมอ — ตัวตรวจเอกสารอ่าน .on/.off/.hol)
+    function sumPer(f) { var o = {}; TK3.forEach(function (k) { var t = 0, ok = true; for (var j = 0; j < ms.length; j++) { var v = f(ms[j], k); if (v == null || v === '') { ok = false; break; } t += Math.round(Number(v) * 10000); } o[k] = ok ? (t / 10000).toFixed(4) : null; }); return o; }
     function worst(f) { var o = {}; TK3.forEach(function (k) { var w = 'ok'; ms.forEach(function (m) { var s = f(m, k); if (s === 'unreadable') w = 'unreadable'; else if (s === 'uncertain' && w !== 'unreadable') w = 'uncertain'; else if (s === 'manual' && w === 'ok') w = 'manual'; }); o[k] = w; }); return o; }
     var first = ms.every(function (m) { return m.firstReading; });
     return { meterNo: 'รวม', name: 'รวม ' + ms.length + ' เครื่อง', firstReading: first,
       previous: sumT(function (m, k) { return m.previous && m.previous[k]; }),
-      latest: sumT(function (m, k) { return m.latest && m.latest[k]; }),
+      latest: sumPer(function (m, k) { return m.latest && m.latest[k]; }),
       kwh: sumT(function (m, k) { return m.kwh && m.kwh[k]; }),
       lastKwh: sumT(function (m, k) { return m.lastKwh && m.lastKwh[k]; }),
       latestState: worst(function (m, k) { return m.latestState[k]; }),
@@ -346,7 +348,9 @@
     });
     // สถานที่ที่หน้าแรกของเอกสารเป็นยอดรวมหลายเครื่อง: เครื่องวัดเสมือน "รวม" = ผลรวมทุกเครื่อง (ใช้เทียบกับแถวรวมของหน้าแรก)
     prog.aggMeter = cfg.aggregate ? aggMeterOf(prog.meters) : null;
-    var items = B.verify(ocrDoc, prog), n = B.countChecks(items);
+    var items, n;
+    try { items = B.verify(ocrDoc, prog); n = B.countChecks(items); }
+    catch (e) { checkBox.innerHTML = '<div class="rd-box rd-box-bad">ตรวจเอกสารไม่สำเร็จ (ข้อผิดพลาดของโปรแกรม): ' + esc(e && e.message ? e.message : e) + ' — กรุณาแจ้งผู้พัฒนา พร้อมไฟล์ที่ใช้</div>'; checkBox.hidden = false; return; }
     var shown = onlyIssues ? items.filter(function (i) { return i.status !== 'ok' || i.anomaly; }) : items;
     var groups = []; shown.forEach(function (i) { if (groups.indexOf(i.group) < 0) groups.push(i.group); });
     var verdict = n.mismatch > 0 ? ['rd-box-bad', 'เอกสารไม่ตรงกับที่โปรแกรมคำนวณ ' + n.mismatch + ' รายการ — เอกสารน่าจะผิด: ตรวจ/แก้ไฟล์ แล้ววางภาพใหม่']
