@@ -59,17 +59,18 @@ type pjInfo struct {
 	Name, FullName, ContractNo, CustomerContractNo, Company, Customer, Inspector, Department string
 	PeaNexusPhase, Notes, ProjectType, ForecastBasis, MeterLayout, StatsBaht                 string
 	LifeYears, LifeMonths                                                                    int
+	TariffType                                                                               string
 	Active                                                                                   bool
 	Pages                                                                                    []pjPageOpt
 }
 
 func pjInfoOf(p *store.Project) pjInfo {
-	in := pjInfo{ProjectType: "nationwide", ForecastBasis: "fee", MeterLayout: "per_meter", StatsBaht: "rate", LifeYears: 20, Active: true}
+	in := pjInfo{ProjectType: "nationwide", ForecastBasis: "fee", MeterLayout: "per_meter", StatsBaht: "rate", LifeYears: 20, TariffType: "3.2.2", Active: true}
 	hidden := map[int]bool{}
 	if p != nil {
 		in = pjInfo{Name: p.Name, FullName: p.FullName, ContractNo: p.ContractNo, CustomerContractNo: p.CustomerContractNo, Company: p.Company,
 			Customer: p.Customer, Inspector: p.Inspector, Department: p.Department, PeaNexusPhase: p.PeaNexusPhase, Notes: p.Notes,
-			ProjectType: p.ProjectType, ForecastBasis: p.ForecastBasis, MeterLayout: p.MeterLayout, StatsBaht: p.StatsBaht, LifeYears: p.LifeYears, LifeMonths: p.LifeMonths, Active: p.Active}
+			ProjectType: p.ProjectType, ForecastBasis: p.ForecastBasis, MeterLayout: p.MeterLayout, StatsBaht: p.StatsBaht, LifeYears: p.LifeYears, LifeMonths: p.LifeMonths, TariffType: pjOrS(p.TariffType, "3.2.2"), Active: p.Active}
 		for _, h := range p.HiddenReportPages {
 			hidden[h] = true
 		}
@@ -317,6 +318,15 @@ type pjSiteForm struct {
 	Active, Edit, DocAggregate                                                                                bool
 }
 
+// pjNewSiteForm ฟอร์มสถานที่ใหม่: ประเภทอัตราเริ่มต้นตามโครงการ
+func pjNewSiteForm(p *store.Project) pjSiteForm {
+	f := pjSiteFormOf(nil)
+	if p != nil && p.TariffType != "" {
+		f.TariffType = p.TariffType
+	}
+	return f
+}
+
 func pjSiteFormOf(st *store.Site) pjSiteForm {
 	if st == nil {
 		return pjSiteForm{TariffType: "3.2.2", Sort: 100, Degradation: "0", Active: true}
@@ -355,7 +365,7 @@ func (s *Server) sitePage(w http.ResponseWriter, r *http.Request, u *store.User)
 			return
 		}
 		data := map[string]any{"IsNew": true, "Project": project, "CanEdit": canEdit, "Basis": basis, "LifeYears": project.YearCount(), "LifeText": pjLifeText(project.LifeYears, project.LifeMonths),
-			"FcJSON": pjForecastJSON(project.YearCount(), nil, nil, "0"), "SF": pjSiteFormOf(nil)}
+			"FcJSON": pjForecastJSON(project.YearCount(), nil, nil, "0"), "SF": pjNewSiteForm(project)}
 		s.Render(w, r, u, "site", "เพิ่มสถานที่ใหม่", "/projects", data)
 		return
 	}

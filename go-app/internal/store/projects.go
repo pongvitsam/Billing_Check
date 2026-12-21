@@ -120,6 +120,8 @@ type ProjectEdit struct {
 	LifeYears, LifeMonths                                                                    int
 	Active                                                                                   bool
 	Notes                                                                                    string
+	// TariffType ประเภทอัตราของโครงการ: บันทึกที่โครงการ และ (เมื่อเปลี่ยน) ปรับให้ทุกสถานที่ในโครงการตรงกัน
+	TariffType string
 	// ตั้งค่าใบสรุป (ใช้เมื่อ SetReport = true)
 	SetReport         bool
 	HiddenReportPages []int
@@ -223,11 +225,11 @@ func (s *Store) CreateProject(code string, info ProjectEdit, effectiveFrom time.
 		if hidden == nil {
 			hidden = []int{}
 		}
-		if _, e := tx.Exec(`INSERT INTO projects(id, code, name, full_name, contract_no, customer_contract_no, company, customer, inspector, department, project_type, pea_nexus_phase, life_years, life_months, forecast_basis, company_share_method, hidden_report_pages, meter_layout, stats_baht, vat_percent, active, notes, created_at, updated_at)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		if _, e := tx.Exec(`INSERT INTO projects(id, code, name, full_name, contract_no, customer_contract_no, company, customer, inspector, department, project_type, pea_nexus_phase, life_years, life_months, forecast_basis, company_share_method, hidden_report_pages, meter_layout, stats_baht, vat_percent, active, notes, created_at, updated_at, tariff_type)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			projectID, code, info.Name, info.FullName, info.ContractNo, info.CustomerContractNo, info.Company, info.Customer, info.Inspector, info.Department,
 			info.ProjectType, info.PeaNexusPhase, info.LifeYears, info.LifeMonths, info.ForecastBasis, info.CompanyShareMethod, pjJSONInts(hidden), pjOr(info.MeterLayout, "per_meter"), pjOr(info.StatsBaht, "rate"),
-			"7", b2i(info.Active), info.Notes, now, now); e != nil {
+			"7", b2i(info.Active), info.Notes, now, now, pjOr(info.TariffType, "3.2.2")); e != nil {
 			return e
 		}
 		if _, e := tx.Exec(`INSERT INTO project_terms(id, project_id, effective_from, pea_share_pct, company_share_pct, note, created_at) VALUES (?,?,?,?,?,?,?)`,
@@ -289,16 +291,16 @@ func (s *Store) AddSite(projectID string, site SiteEdit, autoSort bool, meters [
 // ถ้าเปลี่ยนคอลัมน์ที่ใช้เทียบประมาณการ จะคำนวณ baht ของทุกปีใหม่จากคอลัมน์ที่เก็บไว้ — คืนข้อความหมายเหตุ
 func (s *Store) UpdateProject(id string, info ProjectEdit, keepDepartment bool) (note string, err error) {
 	err = s.Tx(func(tx *sql.Tx) error {
-		var oldBasis string
-		if e := tx.QueryRow(`SELECT forecast_basis FROM projects WHERE id=?`, id).Scan(&oldBasis); e != nil {
+		var oldBasis, oldTariff string
+		if e := tx.QueryRow(`SELECT forecast_basis, tariff_type FROM projects WHERE id=?`, id).Scan(&oldBasis, &oldTariff); e != nil {
 			if errors.Is(e, sql.ErrNoRows) {
 				return ErrNotFound
 			}
 			return e
 		}
-		q := `UPDATE projects SET name=?, full_name=?, contract_no=?, customer_contract_no=?, company=?, customer=?, inspector=?, project_type=?, pea_nexus_phase=?, forecast_basis=?, company_share_method=?, life_years=?, life_months=?, active=?, notes=?, updated_at=?`
+		q := `UPDATE projects SET name=?, full_name=?, contract_no=?, customer_contract_no=?, company=?, customer=?, inspector=?, project_type=?, pea_nexus_phase=?, forecast_basis=?, company_share_method=?, life_years=?, life_months=?, active=?, notes=?, updated_at=?, tariff_type=?`
 		args := []any{info.Name, info.FullName, info.ContractNo, info.CustomerContractNo, info.Company, info.Customer, info.Inspector, info.ProjectType, info.PeaNexusPhase,
-			info.ForecastBasis, info.CompanyShareMethod, info.LifeYears, info.LifeMonths, b2i(info.Active), info.Notes, Now()}
+			info.ForecastBasis, info.CompanyShareMethod, info.LifeYears, info.LifeMonths, b2i(info.Active), info.Notes, Now(), pjOr(info.TariffType, "3.2.2")}
 		if !keepDepartment {
 			q += `, department=?`
 			args = append(args, info.Department)
@@ -315,6 +317,12 @@ func (s *Store) UpdateProject(id string, info ProjectEdit, keepDepartment bool) 
 		args = append(args, id)
 		if _, e := tx.Exec(q, args...); e != nil {
 			return e
+		}
+		// เปลี่ยนประเภทอัตราที่โครงการ → ปรับทุกสถานที่ในโครงการให้ตรงกัน
+		if nt := pjOr(info.TariffType, "3.2.2"); nt != oldTariff {
+			if _, e := tx.Exec(`UPDATE sites SET tariff_type=?, updated_at=? WHERE project_id=?`, nt, Now(), id); e != nil {
+				return e
+			}
 		}
 		if oldBasis != info.ForecastBasis {
 			col := "fee_baht"

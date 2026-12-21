@@ -39,15 +39,17 @@ type Project struct {
 	Company, Customer, Inspector, Department                 string
 	ProjectType, PeaNexusPhase                               string // nationwide | single
 	LifeYears, LifeMonths                                    int
-	ForecastBasis                                            string // fee | savings
-	CompanyShareMethod                                       string
-	HiddenReportPages                                        []int
-	MeterLayout                                              string // per_meter | combined
-	StatsBaht                                                string // rate | amount
-	VatPercent                                               calc.Dec
-	Active                                                   bool
-	Notes                                                    string
-	CreatedAt, UpdatedAt                                     time.Time
+	// TariffType ประเภทอัตราของโครงการ (กำหนดที่ตั้งค่าโครงการ — ใช้กับทุกสถานที่ในโครงการ)
+	TariffType           string
+	ForecastBasis        string // fee | savings
+	CompanyShareMethod   string
+	HiddenReportPages    []int
+	MeterLayout          string // per_meter | combined
+	StatsBaht            string // rate | amount
+	VatPercent           calc.Dec
+	Active               bool
+	Notes                string
+	CreatedAt, UpdatedAt time.Time
 
 	Terms []Term
 	Rates []Rate

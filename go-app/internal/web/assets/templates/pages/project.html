@@ -17,6 +17,7 @@
  <div><label class="lbl">เลขที่สัญญา (บริษัท–กฟภ.)</label><input name="contractNo" class="inp" value="{{$i.ContractNo}}"></div>
  <div><label class="lbl">เลขที่สัญญา (กฟภ.–ผู้รับบริการ)</label><input name="customerContractNo" class="inp" value="{{$i.CustomerContractNo}}"></div>
  <div><label class="lbl">อายุสัญญา * (กรอกจำนวนเอง)</label><div class="flex items-center gap-1"><input type="number" name="lifeYears" class="inp num" min="0" max="50" step="1" value="{{$i.LifeYears}}" style="width:5rem" required> <span>ปี</span> <input type="number" name="lifeMonths" class="inp num" min="0" max="11" step="1" value="{{$i.LifeMonths}}" style="width:5rem"> <span>เดือน</span></div></div>
+ <div><label class="lbl">ประเภทอัตรา (ใช้กับทุกสถานที่ในโครงการ)</label><input name="tariffType" class="inp" value="{{$i.TariffType}}" placeholder="เช่น 4.2.2"></div>
  <div class="col-span-2"><span class="lbl">บาทประมาณการรายเดือนมาจากคอลัมน์ไหนของตารางข้อเสนอ *</span>
   <label class="inline-radio"><input type="radio" name="forecastBasis" value="fee" {{if eq $i.ForecastBasis "fee"}}checked{{end}}> ค่าจัดการพลังงาน/ปี ÷ 12 (แบบ TC)</label>
   <label class="inline-radio"><input type="radio" name="forecastBasis" value="savings" {{if eq $i.ForecastBasis "savings"}}checked{{end}}> ค่าผลประหยัด/ปี ÷ 12 (เช่น SPP)</label></div>
@@ -129,7 +130,6 @@
   <section class="card space-y-3 p-4"><h2>4) สถานที่ และเครื่องวัด</h2>
    <div class="grid grid-4 gap-3">
     <div class="col-span-2"><label class="lbl" data-sitename-label>ชื่อสถานที่ *</label><input name="siteName" class="inp" required placeholder="เช่น สถานีผลิตน้ำแม่ริม กปภ.สาขาแม่ริม"></div>
-    <div><label class="lbl">ประเภทอัตรา</label><input name="tariffType" class="inp" value="3.2.2"></div>
     <div><label class="lbl">เขต กฟภ.</label><input name="peaRegion" class="inp" placeholder="เช่น กฟน.1"></div>
     <div><label class="lbl">ขนาดติดตั้งตามสัญญา kWp</label><input name="kwp" class="inp num"></div>
     <div><label class="lbl">ขนาดติดตั้งจริง kWp</label><input name="kwpActual" class="inp num"></div>

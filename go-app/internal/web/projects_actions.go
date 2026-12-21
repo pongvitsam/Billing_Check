@@ -199,7 +199,7 @@ func pjParseProjectInfo(f *Form) store.ProjectEdit {
 		Name: f.Str("name"), FullName: f.Str("fullName"), ContractNo: f.Str("contractNo"), CustomerContractNo: f.Str("customerContractNo"),
 		Company: f.Str("company"), Customer: f.Str("customer"), Inspector: f.Str("inspector"), Department: f.Str("department"),
 		ProjectType: pt, ForecastBasis: "fee", CompanyShareMethod: "remainder", // ส่วนบริษัท = ค่าจัดการ − ส่วน กฟภ.
-		LifeYears: life, LifeMonths: lifeMonths, Active: pjActive(f), Notes: f.Str("notes"),
+		LifeYears: life, LifeMonths: lifeMonths, TariffType: pjOrS(f.Str("tariffType"), "3.2.2"), Active: pjActive(f), Notes: f.Str("notes"),
 	}
 	if pt == "nationwide" {
 		d.PeaNexusPhase = f.Str("peaNexusPhase")
@@ -421,7 +421,7 @@ func (s *Server) projectSave(w http.ResponseWriter, r *http.Request, u *store.Us
 	}
 	oldInfo := map[string]any{"name": old.Name, "fullName": old.FullName, "contractNo": old.ContractNo, "customerContractNo": old.CustomerContractNo,
 		"company": old.Company, "customer": old.Customer, "inspector": old.Inspector, "department": old.Department, "projectType": old.ProjectType,
-		"peaNexusPhase": old.PeaNexusPhase, "forecastBasis": old.ForecastBasis, "lifeYears": old.LifeYears, "lifeMonths": old.LifeMonths, "active": old.Active, "notes": old.Notes,
+		"peaNexusPhase": old.PeaNexusPhase, "forecastBasis": old.ForecastBasis, "lifeYears": old.LifeYears, "lifeMonths": old.LifeMonths, "tariffType": old.TariffType, "active": old.Active, "notes": old.Notes,
 		"hiddenReportPages": old.HiddenReportPages, "meterLayout": old.MeterLayout, "statsBaht": old.StatsBaht}
 	s.St.Audit(u, "project", id, "update", "แก้ไขโครงการ "+info.Name+note, oldInfo, info)
 	return pjOK("บันทึกโครงการแล้ว" + note)
