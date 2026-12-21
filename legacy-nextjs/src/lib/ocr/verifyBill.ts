@@ -70,6 +70,8 @@ export interface ProgramSide {
   yearRows?: ProgCompRow[];
   /** เลขที่สัญญา กฟภ.–ผู้รับบริการ (หน้า "สำหรับผู้รับบริการ") */
   customerContractNo?: string;
+  /** สถานที่ที่หน้าแรกของเอกสารเป็น "ยอดรวมหลายเครื่องวัด" (ไม่แสดงรายเครื่อง): เครื่องวัดเสมือนรวมทุกเครื่อง ใช้เทียบกับแถวรวมของหน้าแรก (รายเครื่องยังใช้กับหน้าตารางเครื่องวัด) */
+  aggMeter?: ProgramMeter;
   /** วันที่อ่านหน่วยในฟอร์ม (YYYY-MM-DD) */
   readDate?: string | null;
   /** สถิติรายเดือนของปีปฏิทินของงวดนี้ (งวดปัจจุบันใช้ค่าจากฟอร์ม) */
@@ -198,7 +200,8 @@ const r2 = (v: ReturnType<typeof D>) => round(v, 2); // ROUND_HALF_UP แบบ�
  * ภาพ/PDF สแกน → ตรวจจากผลรวมของทุกรอบที่อ่าน
  */
 export function verifyBill(doc: BillDocResult, prog: ProgramSide): CheckItem[] {
-  if (!doc.pages?.length) return verifyCore(doc, prog);
+  const core: ProgramSide = prog.aggMeter ? { ...prog, meters: [prog.aggMeter] } : prog;
+  if (!doc.pages?.length) return verifyCore(doc, core);
   const out: CheckItem[] = [];
   for (const pg of doc.pages) {
     const tag = `หน้า ${pg.pageNo}`;
@@ -208,7 +211,7 @@ export function verifyBill(doc: BillDocResult, prog: ProgramSide): CheckItem[] {
     }
     const d = pg.doc;
     if (d && (d.meters.length || d.calc.total || d.header.periodNo || d.compRows?.length)) {
-      const pp: ProgramSide = pg.customer && prog.header ? { ...prog, header: { ...prog.header, contractNo: prog.customerContractNo || "-" } } : prog;
+      const pp: ProgramSide = pg.customer && core.header ? { ...core, header: { ...core.header, contractNo: core.customerContractNo || "-" } } : core;
       // ตรวจเฉพาะค่าที่พิมพ์ในหน้านั้น (ค่าที่หน้านั้นไม่มี ไม่นับ)
       for (const it of verifyCore({ ...d, exact: doc.exact }, pp))
         if (it.doc !== null) out.push({ ...it, id: `p${pg.pageNo}-${it.id}`, group: `${tag} · ${it.group}${pg.customer && it.id === "hdr-contractNo" ? " (สำหรับผู้รับบริการ)" : ""}` });

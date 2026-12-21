@@ -401,7 +401,10 @@ export function parseBillDocument(text: string, meters: MeterRef[]): BillDocResu
   type Block = { header: string | null; rows: { raw: string; toks: string[] }[]; total: string[] | null };
   const blocks: Block[] = [];
   let cur: Block | null = null;
-  const isRateRow = (l: string) => /(RATE|PATE)\s*[A-C8®R]?\b|RATE[A-C8R]/i.test(l) && /PEAK|PEAX|HOL|OFF/i.test(l);
+  const strictRateRow = (l: string) => /(RATE|PATE)\s*[A-C8®R]?\b|RATE[A-C8R]/i.test(l) && /PEAK|PEAX|HOL|OFF/i.test(l);
+  // คำว่า RATE A/B/C หาย (ข้อความ PDF ตกคำ): ยังเป็นแถวเลขอ่านหน่วยถ้ามีเลข 4 ทศนิยมพอดี 3 ค่า (ล่าสุด/ครั้งก่อน/หน่วย) — ตารางคำนวณมีเรท/เงิน (ทศนิยม 2 ตำแหน่ง) จึงไม่เข้าเงื่อนไขนี้
+  const looseRateRow = (l: string) => /PEAK|PEAX|HOLIDAY|HOLDAY|\bOFF\b|^kWh\b/i.test(l) && (l.match(/\d[\d,]*\.\d{4}(?!\d)/g) ?? []).length === 3 && (l.match(/\d[\d,]*\.\d{1,3}(?!\d)|\d[\d,]*\.\d{5,}/g) ?? []).length === 0;
+  const isRateRow = (l: string) => strictRateRow(l) || looseRateRow(l);
   for (const l of lines) {
     const num9 = /\b(\d{9})\b/.exec(l);
     if (num9 && !isRateRow(l) && !/,\s*\d{9}/.test(l)) {
