@@ -5,6 +5,7 @@
   var form = document.getElementById('rd-form');
   var cfg = null;
   try { cfg = cfgEl ? JSON.parse(cfgEl.textContent) : null; } catch (e) { cfg = null; }
+  if (cfg && !cfg.meters) cfg.meters = [];
 
   // ---------------------------------------------------------------- ตัวช่วย
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

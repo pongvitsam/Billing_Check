@@ -513,7 +513,7 @@ func (e *rdEnv) prog(c *rdCalc, in *rdInput) map[string]any {
 	res := &c.Res
 	ev := e.Ev
 	last := e.lastKwh()
-	var meters []map[string]any
+	meters := []map[string]any{}
 	for _, mc := range c.Meters {
 		if !mc.M.Active {
 			continue
@@ -556,7 +556,7 @@ func (e *rdEnv) prog(c *rdCalc, in *rdInput) map[string]any {
 	}
 	// ตารางเปรียบเทียบของปีสัญญานี้: งวดปัจจุบันใช้ค่าที่ฟอร์มคำนวณ งวดอื่นใช้ค่าที่บันทึก
 	cmp := service.ContractYearComparison(e.Ctx, (ev.Index-1)/12+1, "")
-	var yearRows []map[string]any
+	yearRows := []map[string]any{}
 	for _, r := range cmp.Rows {
 		row := map[string]any{"index": r.Index, "label": r.Label, "fKwh": nil, "fBaht": nil,
 			"kwh": nil, "base": nil, "amount": nil, "dKwh": nil, "dBaht": nil, "pct": nil}
@@ -582,7 +582,7 @@ func (e *rdEnv) prog(c *rdCalc, in *rdInput) map[string]any {
 	// สถิติรายเดือนของปีปฏิทิน + ย้อนหลังรายปี
 	yearCE, monthNo := calc.PeriodParts(e.Period)
 	months, _ := service.CalendarYearStats(e.Ctx, yearCE, e.Period)
-	var statRows []map[string]any
+	statRows := []map[string]any{}
 	var totals []calc.Dec
 	var amounts []calc.Dec
 	for i, m := range months {
@@ -609,7 +609,7 @@ func (e *rdEnv) prog(c *rdCalc, in *rdInput) map[string]any {
 		statRows = append(statRows, row)
 	}
 	p["monthStats"] = map[string]any{"yearCE": yearCE, "rows": statRows}
-	var hist []map[string]any
+	hist := []map[string]any{}
 	for _, h := range service.YearlyHistory(e.Ctx, 10, e.Period) {
 		row := map[string]any{"yearBE": h.YearBE, "count": h.Count, "max": nil, "min": nil, "kwh": nil, "amount": nil}
 		if h.Max != nil {
@@ -923,7 +923,7 @@ func rdRangeText(ev *service.SiteEval, readDate *time.Time) string {
 // ค่าที่ JavaScript ฝั่งเบราว์เซอร์ต้องใช้ (อ่านจาก <script type="application/json">)
 func (s *Server) rdConfig(env *rdEnv, v *rdSiteV) map[string]any {
 	last := env.lastKwh()
-	var meters []map[string]any
+	meters := []map[string]any{}
 	for i := range env.Ev.Meters {
 		m := &env.Ev.Meters[i]
 		if !m.Active {
