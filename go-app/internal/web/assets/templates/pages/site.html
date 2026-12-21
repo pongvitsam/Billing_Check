@@ -14,6 +14,7 @@
  <div><label class="lbl">อัตราเสื่อมสภาพ (%/ปี) — ใช้เติมตารางประเมิน</label><input name="degradationPct" class="inp num" value="{{$f.Degradation}}"></div>
  <div><label class="lbl">ลำดับแสดง</label><input name="sortOrder" type="number" class="inp" value="{{$f.Sort}}"></div>
  <div><label class="lbl">หมายเหตุ</label><input name="siteNotes" class="inp" value="{{$f.Notes}}"></div>
+ <label class="chk" style="grid-column:1/-1"><input type="hidden" name="docAggregate" value="0"><input type="checkbox" name="docAggregate" value="1" {{if $f.DocAggregate}}checked{{end}}> เอกสารบริษัทหน้าแรกเป็น <b>ยอดรวมหลายเครื่องวัด</b> (ไม่แสดงรายเครื่อง) — ตอนอ่านไฟล์ PDF/ภาพจะเทียบกับผลรวมทุกเครื่องของสถานที่นี้</label>
  {{if $f.Edit}}<label class="chk"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" {{if $f.Active}}checked{{end}}> ใช้งาน</label>{{end}}
 </div>{{end}}
 

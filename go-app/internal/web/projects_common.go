@@ -71,6 +71,16 @@ func (s *Server) pjAdmin(fn pjAction) http.HandlerFunc {
 }
 
 // pjActive อ่านช่อง active: ไม่มีช่อง = true; มี = true เมื่อมีค่า "1" (ใช้คู่กับ hidden active=0 + checkbox active=1)
+// pjChecked ช่องติ๊ก (hidden 0 + checkbox 1): ติ๊กเมื่อมีค่า "1" ในชุดค่า; ไม่มีช่องนี้ในฟอร์ม = false
+func pjChecked(f *Form, name string) bool {
+	for _, v := range f.R.Form[name] {
+		if v == "1" {
+			return true
+		}
+	}
+	return false
+}
+
 func pjActive(f *Form) bool {
 	vals, ok := f.R.Form["active"]
 	if !ok {

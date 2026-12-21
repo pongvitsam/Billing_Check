@@ -13,6 +13,20 @@ import { countChecks, showValue, verifyBill, type CheckItem, type ProgramSide } 
 import { D } from "../../legacy-nextjs/src/lib/calc/decimal";
 
 const TOU: Tk[] = ["on", "off", "hol"];
+const AGG_NO = "รวม";
+
+/** เครื่องวัดที่ใช้จับคู่กับตารางในเอกสาร: ปกติคือทุกเครื่อง; โหมดยอดรวม = เครื่องวัดเสมือนเครื่องเดียว (ครั้งก่อน/หน่วยงวดก่อน = ผลรวมทุกเครื่อง) */
+function effMeters(cfg: ReadCfg): MeterCfg[] {
+  if (!cfg.aggregate || !cfg.meters.length) return cfg.meters;
+  const sum = (f: (m: MeterCfg) => Record<Tk, string> | null | undefined): Record<Tk, string> | null => {
+    if (cfg.meters.some((m) => !f(m))) return null;
+    const o = {} as Record<Tk, string>;
+    for (const t of TOU) o[t] = cfg.meters.reduce((a, m) => a.plus(f(m)![t] || "0"), D(0)).toFixed(4);
+    return o;
+  };
+  const first = cfg.meters.every((m) => m.firstReading);
+  return [{ meterId: "*", meterNo: AGG_NO, name: `รวม ${cfg.meters.length} เครื่อง`, firstReading: first, previous: first ? null : sum((m) => m.previous), lastKwh: sum((m) => m.lastKwh) }];
+}
 
 export interface MeterCfg extends MeterRef {
   meterId: string;
@@ -21,6 +35,8 @@ export interface MeterCfg extends MeterRef {
 }
 export interface ReadCfg {
   meters: MeterCfg[];
+  /** หน้าแรกของเอกสารเป็นยอดรวมหลายเครื่องวัด (ไม่แสดงรายเครื่อง) → อ่านเป็นเครื่องวัดเสมือน "รวม" */
+  aggregate?: boolean;
   period: string;
   periodNo: string;
   /** ที่อยู่โฟลเดอร์ไฟล์ OCR เช่น /static/ocr */
@@ -91,7 +107,7 @@ async function ocrImage(file: Blob, cfg: ReadCfg, onProgress: Progress, label = 
     gzip: true,
     logger: (m: { status: string; progress: number }) => m.status === "recognizing text" && onProgress(cur, m.progress),
   });
-  const refs = () => cfg.meters.map((m) => (m.firstReading ? { ...m, previous: null, lastKwh: null } : m));
+  const refs = () => effMeters(cfg).map((m) => (m.firstReading ? { ...m, previous: null, lastKwh: null } : m));
   const passes: [string, number, string][] = [
     ["รอบที่ 1", img.width < 1400 ? 2 : 1, PSM.SINGLE_BLOCK],
     ["รอบที่ 2", img.width < 1400 ? 2 : 1, PSM.SINGLE_COLUMN],
@@ -106,7 +122,7 @@ async function ocrImage(file: Blob, cfg: ReadCfg, onProgress: Progress, label = 
       const { data } = await worker.recognize(removeGridAndScale(img, scale));
       results.push(parseBillDocument(data.text, refs()));
       const merged = mergeResults(results);
-      if (merged.meters.length === cfg.meters.length && merged.meters.every((m) => m.rows.every((r) => r.status === "ok"))) break;
+      if (merged.meters.length === effMeters(cfg).length && merged.meters.every((m) => m.rows.every((r) => r.status === "ok"))) break;
     }
   } finally {
     await worker.terminate();
@@ -116,7 +132,7 @@ async function ocrImage(file: Blob, cfg: ReadCfg, onProgress: Progress, label = 
 
 /** อ่านไฟล์ PDF/ภาพของบริษัท → ผลอ่านเอกสารรวมทุกหน้า (ไม่ส่งไฟล์ออกนอกเครื่อง) */
 async function readFile(file: File, cfg: ReadCfg, onProgress: Progress): Promise<ReadOutcome> {
-  const refs = () => cfg.meters.map((m) => (m.firstReading ? { ...m, previous: null, lastKwh: null } : m));
+  const refs = () => effMeters(cfg).map((m) => (m.firstReading ? { ...m, previous: null, lastKwh: null } : m));
   onProgress(isPdf(file) ? "กำลังเปิดไฟล์ PDF..." : "กำลังเตรียมภาพ...", 0);
   let results: BillDocResult[] = [];
   let docPages: DocPage[] | null = null;

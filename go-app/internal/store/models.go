@@ -71,15 +71,17 @@ type Rate struct {
 type Site struct {
 	ID, ProjectID, Code, Name, PeaRegion string
 	Kwp, KwpActual                       *calc.Dec
-	TariffType                           string
-	ServiceStart                         time.Time
-	FirstPeriod                          string
-	ReadDay                              int
-	DegradationPct                       calc.Dec
-	SortOrder                            int
-	Active                               bool
-	Notes                                string
-	CreatedAt, UpdatedAt                 time.Time
+	// DocAggregate: หน้าแรกของเอกสารบริษัทเป็นยอดรวมหลายเครื่องวัด (ไม่แสดงรายเครื่อง)
+	DocAggregate         bool
+	TariffType           string
+	ServiceStart         time.Time
+	FirstPeriod          string
+	ReadDay              int
+	DegradationPct       calc.Dec
+	SortOrder            int
+	Active               bool
+	Notes                string
+	CreatedAt, UpdatedAt time.Time
 
 	Project           *Project
 	Meters            []*Meter

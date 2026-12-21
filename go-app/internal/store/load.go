@@ -115,21 +115,22 @@ func (s *Store) loadProjects(q string, args ...any) ([]*Project, error) {
 // ---------------------------------------------------------------- สถานที่ (โหลดครบทุกอย่างสำหรับคำนวณ)
 
 const siteCols = `id, project_id, code, name, pea_region, kwp, kwp_actual, tariff_type, service_start, first_period, read_day,
- degradation_pct, sort_order, active, notes, created_at, updated_at`
+ degradation_pct, sort_order, active, notes, created_at, updated_at, doc_aggregate`
 
 func scanSite(r scanner) (*Site, error) {
 	var s Site
 	var kwp, kwpA sql.NullString
 	var ss, deg, created, updated string
-	var active int
+	var active, docAgg int
 	if err := r.Scan(&s.ID, &s.ProjectID, &s.Code, &s.Name, &s.PeaRegion, &kwp, &kwpA, &s.TariffType, &ss, &s.FirstPeriod, &s.ReadDay,
-		&deg, &s.SortOrder, &active, &s.Notes, &created, &updated); err != nil {
+		&deg, &s.SortOrder, &active, &s.Notes, &created, &updated, &docAgg); err != nil {
 		return nil, err
 	}
 	s.Kwp, s.KwpActual = decN(kwp), decN(kwpA)
 	s.ServiceStart = dateReq(ss)
 	s.DegradationPct = calc.D(deg)
 	s.Active = active == 1
+	s.DocAggregate = docAgg == 1
 	s.CreatedAt, s.UpdatedAt = timeReq(created), timeReq(updated)
 	return &s, nil
 }

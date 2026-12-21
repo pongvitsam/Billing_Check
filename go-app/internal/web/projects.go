@@ -314,7 +314,7 @@ func pjMeterFormOf(m *store.Meter, defStart time.Time) pjMeterForm {
 type pjSiteForm struct {
 	Name, Code, ServiceStart, FirstPeriod, ReadDay, TariffType, PeaRegion, Kwp, KwpActual, Degradation, Notes string
 	Sort                                                                                                      int
-	Active, Edit                                                                                              bool
+	Active, Edit, DocAggregate                                                                                bool
 }
 
 func pjSiteFormOf(st *store.Site) pjSiteForm {
@@ -323,7 +323,7 @@ func pjSiteFormOf(st *store.Site) pjSiteForm {
 	}
 	return pjSiteForm{Name: st.Name, Code: st.Code, ServiceStart: calc.Ymd(st.ServiceStart), FirstPeriod: st.FirstPeriod, ReadDay: strconv.Itoa(st.ReadDay),
 		TariffType: st.TariffType, PeaRegion: st.PeaRegion, Kwp: calc.Str(st.Kwp), KwpActual: calc.Str(st.KwpActual), Degradation: st.DegradationPct.String(),
-		Notes: st.Notes, Sort: st.SortOrder, Active: st.Active, Edit: true}
+		Notes: st.Notes, Sort: st.SortOrder, Active: st.Active, Edit: true, DocAggregate: st.DocAggregate}
 }
 
 type pjOverrideRow struct {

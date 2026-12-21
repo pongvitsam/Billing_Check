@@ -138,6 +138,7 @@ type SiteEdit struct {
 	SortOrder                        int
 	Active                           bool
 	Notes                            string
+	DocAggregate                     bool
 }
 
 type NewMeter struct{ MeterNo, Name string }
@@ -171,10 +172,10 @@ type MeterEdit struct {
 
 func pjInsertSite(tx *sql.Tx, si SiteEdit) (string, error) {
 	id, now := NewID(), Now()
-	_, err := tx.Exec(`INSERT INTO sites(id, project_id, code, name, pea_region, kwp, kwp_actual, tariff_type, service_start, first_period, read_day, degradation_pct, sort_order, active, notes, created_at, updated_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	_, err := tx.Exec(`INSERT INTO sites(id, project_id, code, name, pea_region, kwp, kwp_actual, tariff_type, service_start, first_period, read_day, degradation_pct, sort_order, active, notes, doc_aggregate, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		id, si.ProjectID, si.Code, si.Name, si.PeaRegion, DecArg(si.Kwp), DecArg(si.KwpActual), si.TariffType, calc.Ymd(si.ServiceStart), si.FirstPeriod,
-		si.ReadDay, si.DegradationPct.String(), si.SortOrder, b2i(si.Active), si.Notes, now, now)
+		si.ReadDay, si.DegradationPct.String(), si.SortOrder, b2i(si.Active), si.Notes, b2i(si.DocAggregate), now, now)
 	return id, err
 }
 
@@ -346,9 +347,9 @@ func (s *Store) UpdateSiteBasics(siteID, region string, kwp, kwpActual *calc.Dec
 
 // UpdateSite แก้ข้อมูลสถานที่ทั้งหมด
 func (s *Store) UpdateSite(id string, si SiteEdit) error {
-	_, err := s.DB.Exec(`UPDATE sites SET code=?, name=?, pea_region=?, kwp=?, kwp_actual=?, tariff_type=?, service_start=?, first_period=?, read_day=?, degradation_pct=?, sort_order=?, active=?, notes=?, updated_at=? WHERE id=?`,
+	_, err := s.DB.Exec(`UPDATE sites SET code=?, name=?, pea_region=?, kwp=?, kwp_actual=?, tariff_type=?, service_start=?, first_period=?, read_day=?, degradation_pct=?, sort_order=?, active=?, notes=?, doc_aggregate=?, updated_at=? WHERE id=?`,
 		si.Code, si.Name, si.PeaRegion, DecArg(si.Kwp), DecArg(si.KwpActual), si.TariffType, calc.Ymd(si.ServiceStart), si.FirstPeriod, si.ReadDay,
-		si.DegradationPct.String(), si.SortOrder, b2i(si.Active), si.Notes, Now(), id)
+		si.DegradationPct.String(), si.SortOrder, b2i(si.Active), si.Notes, b2i(si.DocAggregate), Now(), id)
 	return err
 }
 

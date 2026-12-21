@@ -104,6 +104,7 @@ func pjParseSite(f *Form, projectID string, old *store.Site) store.SiteEdit {
 		KwpActual:  f.Dec("kwpActual", "ขนาดติดตั้งจริง kWp", DecOpts{Min: pjZeroMin}),
 		TariffType: f.Str("tariffType"), FirstPeriod: firstPeriod, ReadDay: readDay, DegradationPct: deg,
 		SortOrder: f.Int("sortOrder", "ลำดับแสดง", 100), Active: pjActive(f), Notes: f.Str("siteNotes"),
+		DocAggregate: pjChecked(f, "docAggregate"),
 	}
 	if ss != nil {
 		si.ServiceStart = *ss

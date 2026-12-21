@@ -948,7 +948,7 @@ func (s *Server) rdConfig(env *rdEnv, v *rdSiteV) map[string]any {
 		"savedReadDate": saved, "defaultReadDate": calc.Ymd(env.Ev.ReadDate),
 		"siteId": v.SiteID, "projectId": v.ProjectID, "period": v.Period, "periodNo": env.Header.Values["periodNo"],
 		"locked": v.Locked, "readOnly": v.ReadOnly, "verified": v.Verified, "canUnlock": v.CanUnlock,
-		"meters": meters, "help": help, "ocrBase": "/static/ocr",
+		"meters": meters, "help": help, "ocrBase": "/static/ocr", "aggregate": env.Ctx.Site.DocAggregate,
 	}
 }
 

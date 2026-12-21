@@ -319,6 +319,21 @@
   var ST = { ok: 'ตรง', mismatch: 'ไม่ตรง', uncertain: 'ไม่มั่นใจ', unreadable: 'อ่านไม่ได้' };
   function clean(s) { return String(s || '').replace(/,/g, '').trim(); }
   function stateOf(id, k, suffix) { var f = ocrFlags[id + '_' + k + (suffix || '')]; return !f ? 'manual' : (f === 'ok' || f === 'mismatch') ? 'ok' : f; }
+  var TK3 = ['on', 'off', 'hol'];
+  function aggMeterOf(ms) {
+    if (!ms.length) return null;
+    function sumT(f) { var o = {}; for (var i = 0; i < 3; i++) { var k = TK3[i], t = 0; for (var j = 0; j < ms.length; j++) { var v = f(ms[j], k); if (v == null || v === '') { o = null; break; } t += Math.round(Number(v) * 10000); } if (!o) return null; o[k] = (t / 10000).toFixed(4); } return o; }
+    function worst(f) { var o = {}; TK3.forEach(function (k) { var w = 'ok'; ms.forEach(function (m) { var s = f(m, k); if (s === 'unreadable') w = 'unreadable'; else if (s === 'uncertain' && w !== 'unreadable') w = 'uncertain'; else if (s === 'manual' && w === 'ok') w = 'manual'; }); o[k] = w; }); return o; }
+    var first = ms.every(function (m) { return m.firstReading; });
+    return { meterNo: 'รวม', name: 'รวม ' + ms.length + ' เครื่อง', firstReading: first,
+      previous: sumT(function (m, k) { return m.previous && m.previous[k]; }),
+      latest: sumT(function (m, k) { return m.latest && m.latest[k]; }),
+      kwh: sumT(function (m, k) { return m.kwh && m.kwh[k]; }),
+      lastKwh: sumT(function (m, k) { return m.lastKwh && m.lastKwh[k]; }),
+      latestState: worst(function (m, k) { return m.latestState[k]; }),
+      previousState: first ? worst(function (m, k) { return (m.previousState || {})[k]; }) : undefined,
+      previousFrom: ms[0].previousFrom };
+  }
   function renderCheck(prog) {
     lastProg = prog;
     var B = window.BillOCR; if (!B || !ocrDoc) return;
@@ -329,6 +344,8 @@
       pm.latestState = { on: stateOf(pm.meterId, 'on'), off: stateOf(pm.meterId, 'off'), hol: stateOf(pm.meterId, 'hol') };
       if (pm.firstReading) pm.previousState = { on: stateOf(pm.meterId, 'on', '_init'), off: stateOf(pm.meterId, 'off', '_init'), hol: stateOf(pm.meterId, 'hol', '_init') };
     });
+    // สถานที่ที่หน้าแรกของเอกสารเป็นยอดรวมหลายเครื่อง: เครื่องวัดเสมือน "รวม" = ผลรวมทุกเครื่อง (ใช้เทียบกับแถวรวมของหน้าแรก)
+    prog.aggMeter = cfg.aggregate ? aggMeterOf(prog.meters) : null;
     var items = B.verify(ocrDoc, prog), n = B.countChecks(items);
     var shown = onlyIssues ? items.filter(function (i) { return i.status !== 'ok' || i.anomaly; }) : items;
     var groups = []; shown.forEach(function (i) { if (groups.indexOf(i.group) < 0) groups.push(i.group); });
@@ -420,7 +437,7 @@
     function run(f) {
       if (busy) return; busy = true; file.disabled = true;
       busyUI(B.isPdf(f) ? 'กำลังเปิดไฟล์ PDF...' : 'กำลังเตรียมภาพ...', 0);
-      B.readFile(f, { meters: cfg.meters, period: cfg.period, periodNo: cfg.periodNo, base: cfg.ocrBase }, busyUI).then(function (r) {
+      B.readFile(f, { meters: cfg.meters, aggregate: !!cfg.aggregate, period: cfg.period, periodNo: cfg.periodNo, base: cfg.ocrBase }, busyUI).then(function (r) {
         busy = false; file.disabled = false; file.value = '';
         if (r.wrong) {
           var q = new URLSearchParams(location.search);
