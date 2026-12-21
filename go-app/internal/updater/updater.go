@@ -705,17 +705,48 @@ func sanityCheckBinary(p string) error {
 }
 
 // swapExecutable เปลี่ยนชื่อไฟล์เดิมเป็น .old (Windows ยอมให้ rename โปรแกรมที่กำลังรันได้) แล้ววางไฟล์ใหม่แทน
+// rename อาจล้มชั่วคราวเมื่อ Antivirus/Windows Defender กำลังสแกนไฟล์ จึงลองซ้ำหลายครั้งก่อนยอมแพ้
 func swapExecutable(cur, next string) error {
 	old := cur + ".old"
 	_ = os.Remove(old)
-	if err := os.Rename(cur, old); err != nil {
-		return fmt.Errorf("เปลี่ยนชื่อโปรแกรมเดิมไม่ได้ (สิทธิ์ไม่พอ?): %w", err)
+	var err error
+	for i := 0; i < 12; i++ {
+		if err = os.Rename(cur, old); err == nil {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if err != nil {
+		return explainSwapError(cur, err)
 	}
 	if err := copyFile(next, cur, 0o755); err != nil {
 		_ = os.Rename(old, cur) // ย้อนกลับ
 		return fmt.Errorf("วางโปรแกรมใหม่ไม่ได้: %w", err)
 	}
 	return nil
+}
+
+// canWriteDir ลองสร้างไฟล์ชั่วคราวในโฟลเดอร์ เพื่อแยกว่า "ไม่มีสิทธิ์เขียน" หรือ "ไฟล์ถูกล็อก"
+func canWriteDir(dir string) bool {
+	f, err := os.CreateTemp(dir, ".bc-write-test-*")
+	if err != nil {
+		return false
+	}
+	name := f.Name()
+	_ = f.Close()
+	_ = os.Remove(name)
+	return true
+}
+
+func explainSwapError(cur string, err error) error {
+	dir := filepath.Dir(cur)
+	if !canWriteDir(dir) {
+		return fmt.Errorf("เปลี่ยนชื่อโปรแกรมเดิมไม่ได้: ผู้ใช้ที่รันโปรแกรมนี้ไม่มีสิทธิ์เขียนในโฟลเดอร์ %s — "+
+			"แก้โดยรันโปรแกรมเป็น Windows Service (ติดตั้ง.bat รันแบบ Administrator) หรือสั่งใน PowerShell (Administrator): "+
+			"icacls \"%s\" /grant \"Users:(OI)(CI)M\" /T แล้วลองอัพเดทใหม่ (รายละเอียด: %v)", dir, dir, err)
+	}
+	return fmt.Errorf("เปลี่ยนชื่อโปรแกรมเดิมไม่ได้ ทั้งที่เขียนโฟลเดอร์ได้: ไฟล์น่าจะถูกโปรแกรมอื่นล็อกอยู่ (เช่น Antivirus/Windows Defender สแกนอยู่ หรือเปิดโปรแกรมซ้อนหลายตัว) — "+
+		"ลองอีกครั้งในอีกสักครู่ หรือยกเว้นโฟลเดอร์ %s ใน Antivirus; ถ้ายังไม่ได้ ให้อัพเดทด้วยมือ: หยุด Service, แทนที่ billing-check.exe ด้วยไฟล์ใหม่, เริ่ม Service (รายละเอียด: %v)", dir, err)
 }
 
 // ---------------------------------------------------------------- กันอัพเดทพัง (rollback อัตโนมัติ)

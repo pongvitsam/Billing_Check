@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -331,5 +332,18 @@ func TestMarkHealthyClearsPending(t *testing.T) {
 	}
 	if _, err := os.Stat(u.ExePath + ".old"); err == nil {
 		t.Error("ต้องลบ .old")
+	}
+}
+
+func TestExplainSwapError(t *testing.T) {
+	// โฟลเดอร์ที่เขียนไม่ได้/ไม่มีอยู่ → บอกว่าไม่มีสิทธิ์เขียน พร้อมคำสั่ง icacls
+	err := explainSwapError(filepath.Join(t.TempDir(), "no-such-dir", "billing-check.exe"), errors.New("Access is denied."))
+	if !strings.Contains(err.Error(), "ไม่มีสิทธิ์เขียน") || !strings.Contains(err.Error(), "icacls") {
+		t.Fatalf("ข้อความไม่ตรง: %v", err)
+	}
+	// โฟลเดอร์เขียนได้แต่ rename ไม่ได้ → บอกว่าไฟล์น่าจะถูกล็อก
+	err = explainSwapError(filepath.Join(t.TempDir(), "billing-check.exe"), errors.New("Access is denied."))
+	if !strings.Contains(err.Error(), "ถูกโปรแกรมอื่นล็อก") {
+		t.Fatalf("ข้อความไม่ตรง: %v", err)
 	}
 }
