@@ -16,7 +16,7 @@
  <div data-if="nationwide"><label class="lbl">ระยะ / phase (อ้างอิง PEA NEXUS)</label><input name="peaNexusPhase" class="inp" value="{{$i.PeaNexusPhase}}" placeholder="เช่น กปภ. เฟส2"></div>
  <div><label class="lbl">เลขที่สัญญา (บริษัท–กฟภ.)</label><input name="contractNo" class="inp" value="{{$i.ContractNo}}"></div>
  <div><label class="lbl">เลขที่สัญญา (กฟภ.–ผู้รับบริการ)</label><input name="customerContractNo" class="inp" value="{{$i.CustomerContractNo}}"></div>
- <div><label class="lbl">อายุสัญญา *</label><select name="lifeYears" class="inp"><option value="20" {{if eq $i.LifeYears 20}}selected{{end}}>20 ปี (240 งวด)</option><option value="25" {{if eq $i.LifeYears 25}}selected{{end}}>25 ปี (300 งวด)</option></select></div>
+ <div><label class="lbl">อายุสัญญา * (กรอกจำนวนเอง)</label><div class="flex items-center gap-1"><input type="number" name="lifeYears" class="inp num" min="0" max="50" step="1" value="{{$i.LifeYears}}" style="width:5rem" required> <span>ปี</span> <input type="number" name="lifeMonths" class="inp num" min="0" max="11" step="1" value="{{$i.LifeMonths}}" style="width:5rem"> <span>เดือน</span></div></div>
  <div class="col-span-2"><span class="lbl">บาทประมาณการรายเดือนมาจากคอลัมน์ไหนของตารางข้อเสนอ *</span>
   <label class="inline-radio"><input type="radio" name="forecastBasis" value="fee" {{if eq $i.ForecastBasis "fee"}}checked{{end}}> ค่าจัดการพลังงาน/ปี ÷ 12 (แบบ TC)</label>
   <label class="inline-radio"><input type="radio" name="forecastBasis" value="savings" {{if eq $i.ForecastBasis "savings"}}checked{{end}}> ค่าผลประหยัด/ปี ÷ 12 (เช่น SPP)</label></div>
@@ -233,7 +233,7 @@
    <td class="num">{{if $s.Kwp}}{{str $s.Kwp}}{{else}}-{{end}}</td><td class="num">{{if $s.KwpActual}}{{str $s.KwpActual}}{{else}}-{{end}}</td>
    <td>{{dateTH $s.ServiceStart}}</td><td>{{$s.FirstPeriod}}</td>
    <td class="text-xs">{{range $j, $m := $s.MeterList}}{{if $j}}, {{end}}{{$m.MeterNo}}{{if $m.Name}} {{$m.Name}}{{end}}{{if $m.RemovedAt}} (เลิกใช้){{end}}{{end}}</td>
-   <td class="text-center {{if lt $s.ForecastCount $p.LifeYears}}text-warn{{end}}">{{$s.ForecastCount}}/{{$p.LifeYears}}</td>
+   <td class="text-center {{if lt $s.ForecastCount $p.YearCount}}text-warn{{end}}">{{$s.ForecastCount}}/{{$p.YearCount}}</td>
    <td class="text-center">{{if $s.Active}}ใช้งาน{{else}}ปิด{{end}}</td></tr>
   {{else}}<tr><td colspan="10" class="text-center text-muted">ยังไม่มีสถานที่</td></tr>{{end}}
   </tbody></table>

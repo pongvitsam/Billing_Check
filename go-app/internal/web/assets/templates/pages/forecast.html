@@ -13,7 +13,7 @@
  {{if not $d.Site}}<div class="card p-6 text-muted">เลือกสถานที่เพื่อดูตารางประมาณการ</div>
  {{else}}
  <div class="flex flex-wrap items-center justify-between gap-2">
-  <div class="text-sm text-muted">{{$d.Project.Name}} · {{$d.Site.Name}} · อายุสัญญา {{$d.Life}} ปี ({{$d.NMonths}} งวด) · งวดที่ 1 = {{$d.FirstPeriodTH}}</div>
+  <div class="text-sm text-muted">{{$d.Project.Name}} · {{$d.Site.Name}} · อายุสัญญา {{$d.LifeText}} ({{$d.NMonths}} งวด) · งวดที่ 1 = {{$d.FirstPeriodTH}}</div>
   <div class="flex gap-2 no-print"><a class="btn btn-sm" href="/api/export/forecast?site={{$d.Site.ID}}">ส่งออก Excel</a>
    {{if .CanEdit}}<a class="btn btn-sm" href="/projects/{{$d.Project.ID}}/sites/{{$d.Site.ID}}">แก้ตารางประมาณการ</a>{{end}}</div></div>
  <section class="card p-4"><h2 class="mb-2">หน่วยต่อปีสัญญา: จริง (แท่ง) เทียบประมาณการ (เส้น)</h2><div class="fc-chart">{{$d.YearChart}}</div></section>

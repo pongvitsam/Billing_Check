@@ -185,9 +185,10 @@ func pjParseForecast(f *Form, lifeYears int, requireAll bool, basis string) []st
 }
 
 func pjParseProjectInfo(f *Form) store.ProjectEdit {
-	life := f.Int("lifeYears", "อายุโครงการ", 0)
-	if life != 20 && life != 25 {
-		f.Err("อายุโครงการต้องเป็น 20 หรือ 25 ปี")
+	life := f.Int("lifeYears", "อายุสัญญา (ปี)", 0)
+	lifeMonths := f.Int("lifeMonths", "อายุสัญญา (เดือน)", 0)
+	if life < 0 || life > 50 || lifeMonths < 0 || lifeMonths > 11 || life*12+lifeMonths < 1 {
+		f.Err("อายุสัญญาต้องกรอกปี (0-50) และเดือน (0-11) อย่างน้อย 1 เดือน")
 	}
 	pt := "nationwide"
 	if f.Str("projectType") == "single" {
@@ -197,7 +198,7 @@ func pjParseProjectInfo(f *Form) store.ProjectEdit {
 		Name: f.Str("name"), FullName: f.Str("fullName"), ContractNo: f.Str("contractNo"), CustomerContractNo: f.Str("customerContractNo"),
 		Company: f.Str("company"), Customer: f.Str("customer"), Inspector: f.Str("inspector"), Department: f.Str("department"),
 		ProjectType: pt, ForecastBasis: "fee", CompanyShareMethod: "remainder", // ส่วนบริษัท = ค่าจัดการ − ส่วน กฟภ.
-		LifeYears: life, Active: pjActive(f), Notes: f.Str("notes"),
+		LifeYears: life, LifeMonths: lifeMonths, Active: pjActive(f), Notes: f.Str("notes"),
 	}
 	if pt == "nationwide" {
 		d.PeaNexusPhase = f.Str("peaNexusPhase")
@@ -310,10 +311,10 @@ func (s *Server) projectCreate(w http.ResponseWriter, r *http.Request, u *store.
 	}
 	life, basis := 20, "fee"
 	if existing != nil {
-		life, basis = existing.LifeYears, existing.ForecastBasis
+		life, basis = existing.YearCount(), existing.ForecastBasis
 	} else if info != nil {
-		life, basis = info.LifeYears, info.ForecastBasis
-		if life != 20 && life != 25 {
+		life, basis = ContractYears(info.LifeYears, info.LifeMonths), info.ForecastBasis
+		if life < 1 {
 			life = 20
 		}
 	}
@@ -419,7 +420,7 @@ func (s *Server) projectSave(w http.ResponseWriter, r *http.Request, u *store.Us
 	}
 	oldInfo := map[string]any{"name": old.Name, "fullName": old.FullName, "contractNo": old.ContractNo, "customerContractNo": old.CustomerContractNo,
 		"company": old.Company, "customer": old.Customer, "inspector": old.Inspector, "department": old.Department, "projectType": old.ProjectType,
-		"peaNexusPhase": old.PeaNexusPhase, "forecastBasis": old.ForecastBasis, "lifeYears": old.LifeYears, "active": old.Active, "notes": old.Notes,
+		"peaNexusPhase": old.PeaNexusPhase, "forecastBasis": old.ForecastBasis, "lifeYears": old.LifeYears, "lifeMonths": old.LifeMonths, "active": old.Active, "notes": old.Notes,
 		"hiddenReportPages": old.HiddenReportPages, "meterLayout": old.MeterLayout, "statsBaht": old.StatsBaht}
 	s.St.Audit(u, "project", id, "update", "แก้ไขโครงการ "+info.Name+note, oldInfo, info)
 	return pjOK("บันทึกโครงการแล้ว" + note)
@@ -565,7 +566,7 @@ func (s *Server) siteSave(w http.ResponseWriter, r *http.Request, u *store.User)
 	}
 	data := pjParseSite(f, pid, nil)
 	meters := s.pjParseMeters(f)
-	fc := pjParseForecast(f, project.LifeYears, true, project.ForecastBasis)
+	fc := pjParseForecast(f, project.YearCount(), true, project.ForecastBasis)
 	if !f.OK() {
 		return pjFormErr(f)
 	}
@@ -654,7 +655,7 @@ func (s *Server) forecastSave(w http.ResponseWriter, r *http.Request, u *store.U
 		return pjFail(err)
 	}
 	f := NewForm(r)
-	rows := pjParseForecast(f, project.LifeYears, false, project.ForecastBasis)
+	rows := pjParseForecast(f, project.YearCount(), false, project.ForecastBasis)
 	if !f.OK() {
 		return pjFormErr(f)
 	}
@@ -662,11 +663,11 @@ func (s *Server) forecastSave(w http.ResponseWriter, r *http.Request, u *store.U
 	if err := s.St.ReplaceForecastYears(sid, rows); err != nil {
 		return pjFail(err)
 	}
-	s.St.Audit(u, "forecast_year", sid, "update", fmt.Sprintf("แก้ตารางประเมินค่าจัดการพลังงาน (%d/%d ปี)", len(rows), project.LifeYears), old, rows)
-	if len(rows) < project.LifeYears {
-		return pjOK(fmt.Sprintf("บันทึกแล้ว %d/%d ปี — ยังไม่ครบอายุสัญญา", len(rows), project.LifeYears))
+	s.St.Audit(u, "forecast_year", sid, "update", fmt.Sprintf("แก้ตารางประเมินค่าจัดการพลังงาน (%d/%d ปี)", len(rows), project.YearCount()), old, rows)
+	if len(rows) < project.YearCount() {
+		return pjOK(fmt.Sprintf("บันทึกแล้ว %d/%d ปี — ยังไม่ครบอายุสัญญา", len(rows), project.YearCount()))
 	}
-	return pjOK(fmt.Sprintf("บันทึกตารางครบ %d ปีแล้ว", project.LifeYears))
+	return pjOK(fmt.Sprintf("บันทึกตารางครบ %d ปีแล้ว", project.YearCount()))
 }
 
 func (s *Server) overrideSave(w http.ResponseWriter, r *http.Request, u *store.User) pjResult {
@@ -680,7 +681,7 @@ func (s *Server) overrideSave(w http.ResponseWriter, r *http.Request, u *store.U
 		return pjFail(err)
 	}
 	f := NewForm(r)
-	months, merr := calc.ParseMonthRange(f.Str("months"), project.LifeYears*12)
+	months, merr := calc.ParseMonthRange(f.Str("months"), project.TotalMonths())
 	if merr != nil {
 		f.Err("%s", merr.Error())
 	}

@@ -80,7 +80,7 @@ func (s *Server) fillForecastData(data map[string]any, ctx *service.Ctx, sel Sel
 		}
 		rows[i] = row
 	}
-	life := ctx.Project.LifeYears
+	life := ctx.Project.YearCount()
 	years := make([]fcYear, life)
 	for i := 0; i < life; i++ {
 		y := fcYear{YearNo: i + 1}
@@ -156,6 +156,7 @@ func (s *Server) fillForecastData(data map[string]any, ctx *service.Ctx, sel Sel
 	data["Site"] = ctx.Site
 	data["Project"] = ctx.Project
 	data["Life"] = life
+	data["LifeText"] = pjLifeText(ctx.Project.LifeYears, ctx.Project.LifeMonths)
 	data["NMonths"] = len(table)
 	data["FirstPeriodTH"] = calc.PeriodLabelTH(ctx.Site.FirstPeriod, false)
 	data["Years"] = years

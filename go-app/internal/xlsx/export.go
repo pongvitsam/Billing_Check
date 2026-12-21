@@ -104,7 +104,7 @@ func ReportWorkbook(ctx *service.Ctx, period string) ([]byte, error) {
 	info := []kv{
 		{"ชื่อโครงการ", name},
 		{"เลขที่สัญญา", ctx.Project.ContractNo},
-		{"อายุสัญญา", fmt.Sprintf("%d ปี", ctx.Project.LifeYears)},
+		{"อายุสัญญา", lifeTextXL(ctx.Project.LifeYears, ctx.Project.LifeMonths)},
 		{"วันที่เริ่มให้บริการ", calc.DateTH(&sd, true)},
 		{"ค่าจัดการพลังงานเดือน", calc.PeriodLabelTH(period, true)},
 		{"งวดการจ่ายเงินที่", fmt.Sprintf("%d/%d", ev.Index, ev.TotalPeriods)},
@@ -459,7 +459,7 @@ func ForecastWorkbook(ctx *service.Ctx) ([]byte, error) {
 	b := newBook()
 	ws := b.sheet("ประมาณการ")
 	ws.widths(append([]float64{8, 12, 8, 8}, repeatW(7, 16)...)...)
-	ws.add([]any{fmt.Sprintf("ตารางประมาณการ %d ปี — %s", ctx.Project.LifeYears, ctx.Site.Name)}, ropt{Bold: true})
+	ws.add([]any{fmt.Sprintf("ตารางประมาณการ %s — %s", lifeTextXL(ctx.Project.LifeYears, ctx.Project.LifeMonths), ctx.Site.Name)}, ropt{Bold: true})
 	ws.add([]any{"งวดที่", "เดือน", "ปีที่", "เดือนที่", "ประมาณการ kWh", "ประมาณการ บาท", "จริง kWh", "จริง บาท (ก่อนส่วนลด)", "ค่าจัดการ", "ส่วนต่าง kWh", "ส่วนต่าง %"}, ropt{Header: true})
 	ff := map[int]string{5: N4, 7: N4, 10: N4, 6: N2, 8: N2, 9: N2, 11: "0.00%"}
 	for _, f := range ctx.Forecast.Table() {
@@ -506,4 +506,14 @@ func ImportTemplateWorkbook(rows []ImportTemplateRow, period string) ([]byte, er
 		help.add([]any{t}, ropt{})
 	}
 	return b.bytes()
+}
+
+func lifeTextXL(years, months int) string {
+	switch {
+	case months <= 0:
+		return fmt.Sprintf("%d ปี", years)
+	case years <= 0:
+		return fmt.Sprintf("%d เดือน", months)
+	}
+	return fmt.Sprintf("%d ปี %d เดือน", years, months)
 }

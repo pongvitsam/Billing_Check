@@ -8,7 +8,7 @@
    <td class="text-center">{{add $i 1}}</td>
    <td><a href="/projects/{{$r.ID}}" class="font-semibold">{{$r.Name}}</a>{{if $r.PeaNexusPhase}}<div class="text-xs text-muted">{{$r.PeaNexusPhase}}</div>{{end}}</td>
    <td>{{if eq $r.ProjectType "single"}}สถานที่เดียว{{else}}Nationwide{{end}}</td>
-   <td>{{$r.Company}}</td><td>{{default "—" $r.Department}}</td><td class="text-center">{{$r.LifeYears}}</td>
+   <td>{{$r.Company}}</td><td>{{default "—" $r.Department}}</td><td class="text-center">{{$r.LifeYears}}{{if $r.LifeMonths}} ปี {{$r.LifeMonths}} เดือน{{end}}</td>
    <td class="text-center">{{$r.SiteCount}}</td><td class="text-center">{{$r.MeterCount}}</td>
    <td class="text-center">{{if $r.Active}}ใช้งาน{{else}}ปิด{{end}}</td></tr>
   {{else}}<tr><td colspan="9" class="text-center text-muted">ยังไม่มีโครงการ{{if .IsAdmin}} — ไปที่ตั้งค่าเพื่อนำเข้าข้อมูลตั้งต้นได้{{end}}</td></tr>{{end}}

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"sort"
@@ -57,7 +58,7 @@ type pjPageOpt struct {
 type pjInfo struct {
 	Name, FullName, ContractNo, CustomerContractNo, Company, Customer, Inspector, Department string
 	PeaNexusPhase, Notes, ProjectType, ForecastBasis, MeterLayout, StatsBaht                 string
-	LifeYears                                                                                int
+	LifeYears, LifeMonths                                                                    int
 	Active                                                                                   bool
 	Pages                                                                                    []pjPageOpt
 }
@@ -68,7 +69,7 @@ func pjInfoOf(p *store.Project) pjInfo {
 	if p != nil {
 		in = pjInfo{Name: p.Name, FullName: p.FullName, ContractNo: p.ContractNo, CustomerContractNo: p.CustomerContractNo, Company: p.Company,
 			Customer: p.Customer, Inspector: p.Inspector, Department: p.Department, PeaNexusPhase: p.PeaNexusPhase, Notes: p.Notes,
-			ProjectType: p.ProjectType, ForecastBasis: p.ForecastBasis, MeterLayout: p.MeterLayout, StatsBaht: p.StatsBaht, LifeYears: p.LifeYears, Active: p.Active}
+			ProjectType: p.ProjectType, ForecastBasis: p.ForecastBasis, MeterLayout: p.MeterLayout, StatsBaht: p.StatsBaht, LifeYears: p.LifeYears, LifeMonths: p.LifeMonths, Active: p.Active}
 		for _, h := range p.HiddenReportPages {
 			hidden[h] = true
 		}
@@ -98,6 +99,7 @@ type pjExisting struct {
 	CustomerContractNo string `json:"customerContractNo"`
 	Phase              string `json:"phase"`
 	LifeYears          int    `json:"lifeYears"`
+	LifeMonths         int    `json:"lifeMonths"`
 	ForecastBasis      string `json:"forecastBasis"`
 	Sites              int    `json:"sites"`
 	Share              *struct {
@@ -147,7 +149,7 @@ func (s *Server) projectNewPage(w http.ResponseWriter, r *http.Request, u *store
 			continue
 		}
 		e := pjExisting{ID: p.ID, Name: p.Name, FullName: p.FullName, Company: p.Company, Customer: p.Customer, ContractNo: p.ContractNo,
-			CustomerContractNo: p.CustomerContractNo, Phase: p.PeaNexusPhase, LifeYears: p.LifeYears, ForecastBasis: p.ForecastBasis, Sites: p.SiteCount}
+			CustomerContractNo: p.CustomerContractNo, Phase: p.PeaNexusPhase, LifeYears: p.LifeYears, LifeMonths: p.LifeMonths, ForecastBasis: p.ForecastBasis, Sites: p.SiteCount}
 		if e.ForecastBasis != "savings" {
 			e.ForecastBasis = "fee"
 		}
@@ -352,8 +354,8 @@ func (s *Server) sitePage(w http.ResponseWriter, r *http.Request, u *store.User)
 			http.Redirect(w, r, "/projects/new?project="+url.QueryEscape(pid), http.StatusSeeOther)
 			return
 		}
-		data := map[string]any{"IsNew": true, "Project": project, "CanEdit": canEdit, "Basis": basis, "LifeYears": project.LifeYears,
-			"FcJSON": pjForecastJSON(project.LifeYears, nil, nil, "0"), "SF": pjSiteFormOf(nil)}
+		data := map[string]any{"IsNew": true, "Project": project, "CanEdit": canEdit, "Basis": basis, "LifeYears": project.YearCount(), "LifeText": pjLifeText(project.LifeYears, project.LifeMonths),
+			"FcJSON": pjForecastJSON(project.YearCount(), nil, nil, "0"), "SF": pjSiteFormOf(nil)}
 		s.Render(w, r, u, "site", "เพิ่มสถานที่ใหม่", "/projects", data)
 		return
 	}
@@ -370,18 +372,18 @@ func (s *Server) sitePage(w http.ResponseWriter, r *http.Request, u *store.User)
 		}
 		meters = append(meters, row)
 	}
-	labels := make([]string, project.LifeYears)
+	labels := make([]string, project.YearCount())
 	for i := range labels {
-		labels[i] = calc.PeriodLabelTH(calc.PeriodByIndex(site.FirstPeriod, i*12+1), false) + "–" + calc.PeriodLabelTH(calc.PeriodByIndex(site.FirstPeriod, (i+1)*12), false)
+		labels[i] = calc.PeriodLabelTH(calc.PeriodByIndex(site.FirstPeriod, i*12+1), false) + "–" + calc.PeriodLabelTH(calc.PeriodByIndex(site.FirstPeriod, min((i+1)*12, project.TotalMonths())), false)
 	}
 	var ovs []pjOverrideRow
 	for _, o := range site.ForecastOverrides {
 		ovs = append(ovs, pjOverrideRow{o, calc.PeriodLabelTH(calc.PeriodByIndex(site.FirstPeriod, o.MonthNo), false), calc.ContractYearOf(o.MonthNo)})
 	}
 	data := map[string]any{
-		"IsNew": false, "Project": project, "Site": site, "CanEdit": canEdit, "Meters": meters, "Basis": basis, "LifeYears": project.LifeYears,
-		"FcJSON":  pjForecastJSON(project.LifeYears, site.ForecastYears, labels, site.DegradationPct.String()),
-		"FcCount": len(site.ForecastYears), "Complete": len(site.ForecastYears) >= project.LifeYears, "Overrides": ovs,
+		"IsNew": false, "Project": project, "Site": site, "CanEdit": canEdit, "Meters": meters, "Basis": basis, "LifeYears": project.YearCount(), "LifeText": pjLifeText(project.LifeYears, project.LifeMonths),
+		"FcJSON":  pjForecastJSON(project.YearCount(), site.ForecastYears, labels, site.DegradationPct.String()),
+		"FcCount": len(site.ForecastYears), "Complete": len(site.ForecastYears) >= project.YearCount(), "Overrides": ovs,
 		"FirstPeriodTH": calc.PeriodLabelTH(site.FirstPeriod, false), "SF": pjSiteFormOf(site), "NewMeter": pjMeterFormOf(nil, site.ServiceStart),
 	}
 	s.Render(w, r, u, "site", site.Name, "/projects", data)
@@ -406,3 +408,17 @@ func pjForecastJSON(life int, years []store.ForecastYear, labels []string, deg s
 	}
 	return map[string]any{"rows": rows, "labels": labels, "degradation": deg}
 }
+
+// pjLifeText อายุสัญญาเป็นข้อความ เช่น "20 ปี" / "20 ปี 6 เดือน"
+func pjLifeText(years, months int) string {
+	switch {
+	case months <= 0:
+		return fmt.Sprintf("%d ปี", years)
+	case years <= 0:
+		return fmt.Sprintf("%d เดือน", months)
+	}
+	return fmt.Sprintf("%d ปี %d เดือน", years, months)
+}
+
+// ContractYears จำนวนปีสัญญาในตารางประมาณการ (ปีสุดท้ายอาจไม่เต็มปี)
+func ContractYears(years, months int) int { return calc.ContractYearCount(years, months) }

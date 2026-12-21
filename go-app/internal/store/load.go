@@ -14,7 +14,7 @@ var ErrNotFound = errors.New("ไม่พบข้อมูล")
 // ---------------------------------------------------------------- โครงการ
 
 const projectCols = `id, code, name, full_name, contract_no, customer_contract_no, company, customer, inspector, department,
- project_type, pea_nexus_phase, life_years, forecast_basis, company_share_method, hidden_report_pages, meter_layout, stats_baht,
+ project_type, pea_nexus_phase, life_years, life_months, forecast_basis, company_share_method, hidden_report_pages, meter_layout, stats_baht,
  vat_percent, active, notes, created_at, updated_at`
 
 type scanner interface{ Scan(dest ...any) error }
@@ -24,7 +24,7 @@ func scanProject(r scanner) (*Project, error) {
 	var hidden, vat, created, updated string
 	var active int
 	if err := r.Scan(&p.ID, &p.Code, &p.Name, &p.FullName, &p.ContractNo, &p.CustomerContractNo, &p.Company, &p.Customer, &p.Inspector, &p.Department,
-		&p.ProjectType, &p.PeaNexusPhase, &p.LifeYears, &p.ForecastBasis, &p.CompanyShareMethod, &hidden, &p.MeterLayout, &p.StatsBaht,
+		&p.ProjectType, &p.PeaNexusPhase, &p.LifeYears, &p.LifeMonths, &p.ForecastBasis, &p.CompanyShareMethod, &hidden, &p.MeterLayout, &p.StatsBaht,
 		&vat, &active, &p.Notes, &created, &updated); err != nil {
 		return nil, err
 	}

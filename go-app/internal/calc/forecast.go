@@ -18,7 +18,8 @@ type OvPt struct {
 
 type ForecastInput struct {
 	FirstPeriod Period
-	LifeYears   int
+	LifeYears   int // จำนวนปีเต็ม
+	LifeMonths  int // เดือนส่วนเกิน (0-11) เช่น 20 ปี 6 เดือน
 	Years       map[int]YearPt
 	Overrides   map[int]OvPt
 }
@@ -31,7 +32,7 @@ type ForecastMonth struct {
 }
 
 func (f *ForecastInput) Month(n int) *ForecastMonth {
-	if n < 1 || n > f.LifeYears*12 {
+	if n < 1 || n > f.TotalMonths() {
 		return nil
 	}
 	cy := ContractYearOf(n)
@@ -61,7 +62,7 @@ func (f *ForecastInput) Month(n int) *ForecastMonth {
 
 func (f *ForecastInput) Table() []*ForecastMonth {
 	var rows []*ForecastMonth
-	for n := 1; n <= f.LifeYears*12; n++ {
+	for n := 1; n <= f.TotalMonths(); n++ {
 		rows = append(rows, f.Month(n))
 	}
 	return rows
@@ -114,4 +115,15 @@ func ParseMonthRange(text string, max int) ([]int, error) {
 	}
 	sort.Ints(out)
 	return out, nil
+}
+
+// TotalMonths จำนวนงวดทั้งสัญญา = ปี×12 + เดือนส่วนเกิน
+func (f *ForecastInput) TotalMonths() int { return f.LifeYears*12 + f.LifeMonths }
+
+// ContractYearCount จำนวน "ปีสัญญา" ในตารางประมาณการ (ปีสุดท้ายอาจไม่เต็มปี)
+func ContractYearCount(years, months int) int {
+	if months > 0 {
+		return years + 1
+	}
+	return years
 }

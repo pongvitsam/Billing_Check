@@ -5,7 +5,7 @@
  {{range .Data.Projects}}{{$p := .P}}
   <div class="card p-4">
    <div class="flex justify-between items-start"><div><div class="font-semibold">{{$p.Name}}</div>
-    <div class="text-xs text-muted">{{default "—" $p.ContractNo}} · อายุ {{$p.LifeYears}} ปี</div></div>
+    <div class="text-xs text-muted">{{default "—" $p.ContractNo}} · อายุ {{$p.LifeYears}} ปี{{if $p.LifeMonths}} {{$p.LifeMonths}} เดือน{{end}}</div></div>
     <a class="text-sm" href="/readings?project={{$p.ID}}&period={{$.Data.Sel.Period}}">กรอก →</a></div>
    <div class="progress mt-3"><div style="width:{{.DonePct}}%"></div></div>
    <div class="text-xs text-muted mt-1">กรอกครบ {{.Done}}/{{.Running}} สถานที่</div>

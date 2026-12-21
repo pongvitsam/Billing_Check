@@ -38,7 +38,7 @@ type Project struct {
 	ID, Code, Name, FullName, ContractNo, CustomerContractNo string
 	Company, Customer, Inspector, Department                 string
 	ProjectType, PeaNexusPhase                               string // nationwide | single
-	LifeYears                                                int
+	LifeYears, LifeMonths                                    int
 	ForecastBasis                                            string // fee | savings
 	CompanyShareMethod                                       string
 	HiddenReportPages                                        []int
@@ -153,4 +153,15 @@ type AuditEntry struct {
 	ID, UserID, Username, Entity, EntityID, Action, Detail string
 	At                                                     time.Time
 	OldValue, NewValue                                     string
+}
+
+// TotalMonths จำนวนงวดทั้งสัญญา (ปี×12 + เดือนส่วนเกิน)
+func (p *Project) TotalMonths() int { return p.LifeYears*12 + p.LifeMonths }
+
+// YearCount จำนวนปีสัญญาในตารางประมาณการ (ปีสุดท้ายอาจไม่เต็มปี)
+func (p *Project) YearCount() int {
+	if p.LifeMonths > 0 {
+		return p.LifeYears + 1
+	}
+	return p.LifeYears
 }

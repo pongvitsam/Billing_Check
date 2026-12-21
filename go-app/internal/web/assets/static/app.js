@@ -49,9 +49,9 @@
       var hit = options.filter(function (o) { return o.l === t; })[0] || options.filter(function (o) { return o.l.toLowerCase() === t.trim().toLowerCase(); })[0];
       if (hit && hit.v !== value) onPick(hit.v);
     }
-    inp.addEventListener('focus', function () { inp.select(); });
+    inp.addEventListener('focus', function () { inp.value = ''; inp.placeholder = cur || ph; });
     inp.addEventListener('input', function () { commit(inp.value); });
-    inp.addEventListener('blur', function () { inp.value = cur; });
+    inp.addEventListener('blur', function () { inp.value = cur; inp.placeholder = ph; });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); commit(inp.value); } });
     var w = document.createElement('div'); w.appendChild(inp); w.appendChild(dl); return w;
   }

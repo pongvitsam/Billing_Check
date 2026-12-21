@@ -117,7 +117,7 @@ func (s *Store) ProjectSiteOverviews(projectID string) ([]SiteOverview, error) {
 type ProjectEdit struct {
 	Name, FullName, ContractNo, CustomerContractNo, Company, Customer, Inspector, Department string
 	ProjectType, PeaNexusPhase, ForecastBasis, CompanyShareMethod                            string
-	LifeYears                                                                                int
+	LifeYears, LifeMonths                                                                    int
 	Active                                                                                   bool
 	Notes                                                                                    string
 	// ตั้งค่าใบสรุป (ใช้เมื่อ SetReport = true)
@@ -222,10 +222,10 @@ func (s *Store) CreateProject(code string, info ProjectEdit, effectiveFrom time.
 		if hidden == nil {
 			hidden = []int{}
 		}
-		if _, e := tx.Exec(`INSERT INTO projects(id, code, name, full_name, contract_no, customer_contract_no, company, customer, inspector, department, project_type, pea_nexus_phase, life_years, forecast_basis, company_share_method, hidden_report_pages, meter_layout, stats_baht, vat_percent, active, notes, created_at, updated_at)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		if _, e := tx.Exec(`INSERT INTO projects(id, code, name, full_name, contract_no, customer_contract_no, company, customer, inspector, department, project_type, pea_nexus_phase, life_years, life_months, forecast_basis, company_share_method, hidden_report_pages, meter_layout, stats_baht, vat_percent, active, notes, created_at, updated_at)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			projectID, code, info.Name, info.FullName, info.ContractNo, info.CustomerContractNo, info.Company, info.Customer, info.Inspector, info.Department,
-			info.ProjectType, info.PeaNexusPhase, info.LifeYears, info.ForecastBasis, info.CompanyShareMethod, pjJSONInts(hidden), pjOr(info.MeterLayout, "per_meter"), pjOr(info.StatsBaht, "rate"),
+			info.ProjectType, info.PeaNexusPhase, info.LifeYears, info.LifeMonths, info.ForecastBasis, info.CompanyShareMethod, pjJSONInts(hidden), pjOr(info.MeterLayout, "per_meter"), pjOr(info.StatsBaht, "rate"),
 			"7", b2i(info.Active), info.Notes, now, now); e != nil {
 			return e
 		}
@@ -295,9 +295,9 @@ func (s *Store) UpdateProject(id string, info ProjectEdit, keepDepartment bool) 
 			}
 			return e
 		}
-		q := `UPDATE projects SET name=?, full_name=?, contract_no=?, customer_contract_no=?, company=?, customer=?, inspector=?, project_type=?, pea_nexus_phase=?, forecast_basis=?, company_share_method=?, life_years=?, active=?, notes=?, updated_at=?`
+		q := `UPDATE projects SET name=?, full_name=?, contract_no=?, customer_contract_no=?, company=?, customer=?, inspector=?, project_type=?, pea_nexus_phase=?, forecast_basis=?, company_share_method=?, life_years=?, life_months=?, active=?, notes=?, updated_at=?`
 		args := []any{info.Name, info.FullName, info.ContractNo, info.CustomerContractNo, info.Company, info.Customer, info.Inspector, info.ProjectType, info.PeaNexusPhase,
-			info.ForecastBasis, info.CompanyShareMethod, info.LifeYears, b2i(info.Active), info.Notes, Now()}
+			info.ForecastBasis, info.CompanyShareMethod, info.LifeYears, info.LifeMonths, b2i(info.Active), info.Notes, Now()}
 		if !keepDepartment {
 			q += `, department=?`
 			args = append(args, info.Department)

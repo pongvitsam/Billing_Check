@@ -27,7 +27,7 @@ type HeaderValues map[string]string
 
 type HeaderSource struct {
 	ProjectFullName, ProjectName, ContractNo string
-	LifeYears                                int
+	LifeYears, LifeMonths                    int
 	ServiceStart                             time.Time
 	Period                                   Period
 	Index, TotalPeriods                      int
@@ -61,7 +61,7 @@ func AutoHeader(s HeaderSource) HeaderValues {
 	return HeaderValues{
 		"projectName":  name,
 		"contractNo":   orDash(s.ContractNo),
-		"contractLife": fmt.Sprintf("%d ปี ( %d เดือน )", s.LifeYears, s.LifeYears*12),
+		"contractLife": contractLifeText(s.LifeYears, s.LifeMonths),
 		"serviceStart": DateTH(&sd, true),
 		"feeMonth":     PeriodLabelTH(s.Period, true),
 		"periodNo":     fmt.Sprintf("%d/%d", s.Index, s.TotalPeriods),
@@ -144,4 +144,11 @@ func VisiblePages(hidden []int) Visible {
 		v.Pages = append(v.Pages, vp)
 	}
 	return v
+}
+
+func contractLifeText(years, months int) string {
+	if months > 0 {
+		return fmt.Sprintf("%d ปี %d เดือน ( %d เดือน )", years, months, years*12+months)
+	}
+	return fmt.Sprintf("%d ปี ( %d เดือน )", years, years*12)
 }

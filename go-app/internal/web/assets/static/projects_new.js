@@ -44,7 +44,7 @@
     if (ex) {
       var set = function (k, v) { $$('[data-ex=' + k + ']', form).forEach(function (e) { e.textContent = v || '-'; }); };
       set('name', ex.name); set('company', ex.company); set('contractNo', ex.contractNo); set('customerContractNo', ex.customerContractNo);
-      set('phase', ex.phase); set('life', ex.lifeYears + ' ปี'); set('basis', ex.forecastBasis === 'fee' ? 'ค่าจัดการพลังงาน/ปี' : 'ค่าผลประหยัด/ปี');
+      set('phase', ex.phase); set('life', ex.lifeYears + ' ปี' + (ex.lifeMonths ? ' ' + ex.lifeMonths + ' เดือน' : '')); set('basis', ex.forecastBasis === 'fee' ? 'ค่าจัดการพลังงาน/ปี' : 'ค่าผลประหยัด/ปี');
       set('pea', ex.share && ex.share.pea); set('co', ex.share && ex.share.company);
       var rt = $('[data-ex-ratetext]', form);
       rt.className = 'text-sm' + (ex.rate ? '' : ' text-bad');
@@ -60,7 +60,7 @@
     }
 
     // ตารางประเมิน: อายุสัญญา/คอลัมน์ที่ใช้ ตามโครงการ
-    var life = ex ? ex.lifeYears : +$('[name=lifeYears]', form).value || 20;
+    var lm = ex ? (ex.lifeMonths || 0) : (+$('[name=lifeMonths]', form).value || 0); var life = (ex ? ex.lifeYears : +$('[name=lifeYears]', form).value || 0) + (lm > 0 ? 1 : 0); if (life < 1) life = 1;
     var basisEl = $('[name=forecastBasis]:checked', form);
     var basis = ex ? ex.forecastBasis : (basisEl ? basisEl.value : 'fee');
     if (fc && fc.__fc && (life !== last.life || basis !== last.basis || key !== last.ex)) {
@@ -85,7 +85,7 @@
   }
 
   form.addEventListener('change', refresh);
-  form.addEventListener('input', function (e) { if (e.target.name === 'lifeYears') refresh(); });
+  form.addEventListener('input', function (e) { if (e.target.name === 'lifeYears' || e.target.name === 'lifeMonths') refresh(); });
   // ให้แน่ใจว่าตัวแก้ไขตารางพร้อมก่อนเรียก refresh ครั้งแรก
   function boot() {
     if (fc && !fc.__fc && window.ForecastEditor) window.ForecastEditor.init(fc);

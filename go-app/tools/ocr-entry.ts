@@ -159,6 +159,64 @@ function verify(doc: BillDocResult, prog: ProgramSide): CheckItem[] {
   return verifyBill(doc, prog);
 }
 
-const api = { readFile, toApply, verify, countChecks, showValue, isPdf };
+/** อ่านตัวเลขในภาพตารางประเมิน (ภาพที่ครอปแล้ว) → ข้อความหลายรอบ (ภาพต้นฉบับ / ขาวดำ / ขยาย) ให้ฝั่งหน้าเว็บเลือกผลที่ได้แถวมากสุด */
+async function readDigitTexts(
+  file: Blob,
+  cfg: { base: string },
+  onProgress: (label: string, p: number) => void,
+  enough: (text: string) => boolean,
+): Promise<string[]> {
+  const img = await loadImage(file);
+  const { createWorker, PSM } = await import("tesseract.js");
+  const origin = location.origin;
+  let cur = "";
+  const worker = await createWorker("eng", 1, {
+    workerPath: `${origin}${cfg.base}/worker.min.js`,
+    corePath: `${origin}${cfg.base}/core`,
+    langPath: `${origin}${cfg.base}/lang`,
+    gzip: true,
+    logger: (m: { status: string; progress: number }) => m.status === "recognizing text" && onProgress(cur, m.progress),
+  });
+  const toCanvas = (scale: number, bw: boolean): HTMLCanvasElement => {
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    const x = c.getContext("2d")!;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, 0, 0, c.width, c.height);
+    if (bw) {
+      const d = x.getImageData(0, 0, c.width, c.height);
+      for (let i = 0; i < d.data.length; i += 4) {
+        const v = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2] < 170 ? 0 : 255;
+        d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+      }
+      x.putImageData(d, 0, 0);
+    }
+    return c;
+  };
+  const small = img.width < 1000;
+  const variants: [string, () => Blob | HTMLCanvasElement][] = [
+    ["ภาพต้นฉบับ", () => (small ? toCanvas(2, false) : file)],
+    ["ภาพขาวดำ", () => toCanvas(small ? 2 : 1, true)],
+    ["ภาพขยาย 1.5 เท่า", () => toCanvas(1.5, false)],
+    ["ภาพขาวดำขยาย 2 เท่า", () => toCanvas(2, true)],
+  ];
+  const out: string[] = [];
+  try {
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_COLUMN, tessedit_char_whitelist: "0123456789,. ", preserve_interword_spaces: "1" });
+    for (const [label, make] of variants) {
+      cur = `กำลังอ่านตัวเลข (${label})...`;
+      onProgress(cur, 0);
+      const { data } = await worker.recognize(make());
+      out.push(data.text);
+      if (enough(data.text)) break;
+    }
+  } finally {
+    await worker.terminate();
+  }
+  return out;
+}
+
+const api = { readFile, toApply, verify, countChecks, showValue, isPdf, readDigitTexts };
 (window as unknown as { BillOCR: typeof api }).BillOCR = api;
 export type BillOCRApi = typeof api;

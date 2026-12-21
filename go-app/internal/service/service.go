@@ -36,7 +36,7 @@ type Ctx struct {
 }
 
 func BuildCtx(site *store.Site, sh Shared) *Ctx {
-	f := calc.ForecastInput{FirstPeriod: site.FirstPeriod, LifeYears: site.Project.LifeYears,
+	f := calc.ForecastInput{FirstPeriod: site.FirstPeriod, LifeYears: site.Project.LifeYears, LifeMonths: site.Project.LifeMonths,
 		Years: map[int]calc.YearPt{}, Overrides: map[int]calc.OvPt{}}
 	for _, y := range site.ForecastYears {
 		f.Years[y.YearNo] = calc.YearPt{Kwh: y.Kwh, Baht: y.Baht}
@@ -137,7 +137,7 @@ type EvalOpts struct{ SkipAverage bool }
 func EvaluateSite(ctx *Ctx, period string, opts EvalOpts) *SiteEval {
 	site, project := ctx.Site, ctx.Project
 	index := calc.PeriodIndex(site.FirstPeriod, period)
-	total := project.LifeYears * 12
+	total := project.TotalMonths()
 	ev := &SiteEval{Period: period, Index: index, TotalPeriods: total, BeforeStart: index < 1, AfterEnd: index > total}
 	var warnings []string
 
@@ -583,7 +583,7 @@ func SiteHeaderOf(ctx *Ctx, ev *SiteEval) Header {
 	rd := ev.ReadDate
 	auto := calc.AutoHeader(calc.HeaderSource{
 		ProjectFullName: ctx.Project.FullName, ProjectName: ctx.Project.Name, ContractNo: ctx.Project.ContractNo,
-		LifeYears: ctx.Project.LifeYears, ServiceStart: ctx.Site.ServiceStart, Period: ev.Period, Index: ev.Index,
+		LifeYears: ctx.Project.LifeYears, LifeMonths: ctx.Project.LifeMonths, ServiceStart: ctx.Site.ServiceStart, Period: ev.Period, Index: ev.Index,
 		TotalPeriods: ev.TotalPeriods, TariffType: ctx.Site.TariffType, ReadDate: &rd, Share: ev.Share, MeterNos: nos})
 	var ov map[string]string
 	if ev.Bill != nil {

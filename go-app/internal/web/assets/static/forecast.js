@@ -31,9 +31,16 @@
     var isYear = function (s) { var v = Number(s); return Number.isInteger(v) && v >= 1 && v <= life; };
     var full = cands.filter(function (c) { return c.nums.length === colCount; });
     var hasYearCol = full.length > 0 && full.filter(function (c) { return isYear(c.nums[0]); }).length >= full.length / 2;
-    var rows = [], totals = null;
+    var rows = [], totals = null, usedYear = {};
     cands.forEach(function (c) {
-      if (rows.length < life && c.nums.length === colCount) rows.push({ yearNo: rows.length + 1, cols: hasYearCol ? c.nums.slice(1) : c.nums });
+      if (rows.length < life && c.nums.length === colCount) {
+        // มีคอลัมน์ปีที่: ใช้เลขปีจริงในแถว (กรณี OCR ตกบางแถว ปีที่เหลือจะไม่เลื่อนผิดตำแหน่ง)
+        var yn = hasYearCol && isYear(c.nums[0]) && !usedYear[Number(c.nums[0])] ? Number(c.nums[0]) : null;
+        if (hasYearCol && yn == null) return;
+        if (yn == null) yn = rows.length + 1;
+        usedYear[yn] = true;
+        rows.push({ yearNo: yn, cols: hasYearCol ? c.nums.slice(1) : c.nums });
+      }
       else if (rows.length >= life - 1 && !totals && c.nums.length >= 2 && c.nums.length < colCount + (hasYearCol ? 0 : 1)) totals = c.nums;
     });
     return { rows: rows, totals: totals, colCount: Math.max(0, hasYearCol ? colCount - 1 : colCount) };
@@ -46,7 +53,12 @@
   function checkTable(t, map, life) { // → {yearNo: message|''}
     var out = {}, summary = [];
     var col = function (r, i) { return i == null ? null : num(r.cols[i]); };
-    if (t.rows.length !== life) summary.push('อ่านได้ ' + t.rows.length + ' ปี จาก ' + life + ' ปี');
+    if (t.rows.length !== life) {
+      var have = {}, miss = [];
+      t.rows.forEach(function (r) { have[r.yearNo] = true; });
+      for (var y = 1; y <= life; y++) if (!have[y]) miss.push(y);
+      summary.push('อ่านได้ ' + t.rows.length + ' ปี จาก ' + life + ' ปี' + (miss.length ? ' — ยังขาดปีที่ ' + miss.join(', ') + ' (กรอกเองในตาราง)' : ''));
+    }
     var cum = 0, ratio = null;
     t.rows.forEach(function (r) {
       var kwh = col(r, map.kwh), baht = col(r, map.savings), fy = col(r, map.feeYear), fm = col(r, map.feeMonth), fc = col(r, map.feeCum), ag = col(r, map.agency), msgs = [];
@@ -219,9 +231,109 @@
       panel.appendChild(ta); panel.appendChild(rb); panel.appendChild(res); box.appendChild(panel);
       box.appendChild(el('div', 'text-xs text-muted', 'ไม่ส่งข้อมูลออกนอกเครื่อง — ระบบอ่านข้อความที่วางในเบราว์เซอร์ แล้วให้เลือกว่าคอลัมน์ไหนคืออะไร ก่อนเติมตาราง'));
       pb.addEventListener('click', function () { panel.classList.toggle('hidden'); });
-      rb.addEventListener('click', function () {
+      // ---- วางรูป / เลือกไฟล์รูปตาราง → ครอปเฉพาะส่วนตาราง → OCR อ่านตัวเลข (ในเครื่อง ไม่ส่งออกนอกเครื่อง)
+      var ib = el('button', 'btn', 'วางรูป / เลือกไฟล์รูปตาราง (ครอปได้)'); ib.type = 'button';
+      line.insertBefore(ib, pb.nextSibling);
+      var ipanel = el('div', 'hidden space-y-2'); box.insertBefore(ipanel, panel);
+      var drop = el('div', 'dashed text-center'); drop.tabIndex = 0; drop.style.cursor = 'pointer';
+      drop.textContent = 'คลิกที่กรอบนี้ แล้วกด Ctrl+V เพื่อวางรูป · หรือลากไฟล์รูปมาวาง · หรือกดเลือกไฟล์';
+      var fin = el('input'); fin.type = 'file'; fin.accept = 'image/*'; fin.style.display = 'none';
+      var cvWrap = el('div', 'hidden'); cvWrap.style.cssText = 'overflow:auto;max-height:28rem;border:1px solid var(--line,#d1d5db);border-radius:.5rem;background:#f3f4f6';
+      var cv = el('canvas'); cv.style.cssText = 'display:block;cursor:crosshair;touch-action:none;max-width:none'; cvWrap.appendChild(cv);
+      var hint = el('div', 'text-xs text-muted hidden', 'ลากเมาส์บนรูปเพื่อเลือกเฉพาะส่วนตาราง (แถวปีที่ 1 ถึงปีสุดท้าย รวมคอลัมน์ตัวเลขทั้งหมด ไม่ต้องรวมหัวตาราง) แล้วกด "อ่านตัวเลข"');
+      var ibar = el('div', 'flex flex-wrap items-center gap-2 hidden');
+      var rd = el('button', 'btn btn-primary', 'อ่านตัวเลขจากส่วนที่เลือก'); rd.type = 'button';
+      var rdAll = el('button', 'btn', 'อ่านทั้งภาพ'); rdAll.type = 'button';
+      var clr = el('button', 'btn', 'ล้างการเลือก'); clr.type = 'button';
+      var zl = el('label', 'text-xs'); zl.textContent = 'ซูมรูป '; var zoom = el('input'); zoom.type = 'range'; zoom.min = '30'; zoom.max = '200'; zoom.value = '100'; zl.appendChild(zoom);
+      ibar.appendChild(rd); ibar.appendChild(rdAll); ibar.appendChild(clr); ibar.appendChild(zl);
+      var iprog = el('div', 'text-sm hidden'); var ires = el('div');
+      [drop, fin, hint, cvWrap, ibar, iprog, ires].forEach(function (x) { ipanel.appendChild(x); });
+      ib.addEventListener('click', function () { ipanel.classList.toggle('hidden'); if (!ipanel.classList.contains('hidden')) drop.focus(); });
+
+      var imgEl = null, imgBlob = null, sel = null, view = 1, busy = false;
+      function draw() {
+        if (!imgEl) return;
+        cv.width = Math.round(imgEl.naturalWidth * view); cv.height = Math.round(imgEl.naturalHeight * view);
+        var g = cv.getContext('2d'); g.drawImage(imgEl, 0, 0, cv.width, cv.height);
+        if (sel) {
+          g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, cv.width, cv.height);
+          var x = sel.x * view, y = sel.y * view, w = sel.w * view, h = sel.h * view;
+          g.drawImage(imgEl, sel.x, sel.y, sel.w, sel.h, x, y, w, h);
+          g.strokeStyle = '#7c3aed'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+        }
+        rd.disabled = busy || !sel || sel.w < 20 || sel.h < 20; rdAll.disabled = busy;
+      }
+      function loadBlob(b) {
+        if (!b || !/^image\//.test(b.type)) { alert('ไฟล์ที่วางไม่ใช่รูปภาพ'); return; }
+        var url = URL.createObjectURL(b), im = new Image();
+        im.onload = function () {
+          imgEl = im; imgBlob = b; sel = null; ires.innerHTML = ''; iprog.classList.add('hidden');
+          view = Math.min(1, 900 / im.naturalWidth); zoom.value = String(Math.round(view * 100));
+          cvWrap.classList.remove('hidden'); hint.classList.remove('hidden'); ibar.classList.remove('hidden'); draw();
+        };
+        im.onerror = function () { alert('เปิดรูปไม่ได้'); };
+        im.src = url;
+      }
+      function imageFrom(items) { var f = Array.prototype.slice.call(items || []).filter(function (x) { return /^image\//.test(x.type); })[0]; return f || null; }
+      drop.addEventListener('click', function () { fin.click(); });
+      fin.addEventListener('change', function () { if (fin.files && fin.files[0]) loadBlob(fin.files[0]); fin.value = ''; });
+      drop.addEventListener('dragover', function (e) { e.preventDefault(); });
+      drop.addEventListener('drop', function (e) { e.preventDefault(); var f = imageFrom(e.dataTransfer && e.dataTransfer.files); if (f) loadBlob(f); });
+      // วางรูป: ใช้ได้ทั้งโฟกัสที่กรอบ หรืออยู่ในหน้านี้ขณะแผงเปิดอยู่ (ไม่รบกวนช่องพิมพ์ตัวเลข)
+      document.addEventListener('paste', function (e) {
+        if (ipanel.classList.contains('hidden') || !document.body.contains(ipanel)) return;
+        var f = imageFrom(e.clipboardData && e.clipboardData.files); if (!f) return;
+        e.preventDefault(); loadBlob(f);
+      });
+      var drag = null;
+      function pt(e) { var r = cv.getBoundingClientRect(); return { x: Math.max(0, Math.min(imgEl.naturalWidth, (e.clientX - r.left) / view * (cv.width / r.width))), y: Math.max(0, Math.min(imgEl.naturalHeight, (e.clientY - r.top) / view * (cv.height / r.height))) }; }
+      cv.addEventListener('pointerdown', function (e) { if (!imgEl) return; try { cv.setPointerCapture(e.pointerId); } catch (_) { } drag = pt(e); sel = { x: drag.x, y: drag.y, w: 0, h: 0 }; draw(); });
+      cv.addEventListener('pointermove', function (e) { if (!drag) return; var p = pt(e); sel = { x: Math.min(drag.x, p.x), y: Math.min(drag.y, p.y), w: Math.abs(p.x - drag.x), h: Math.abs(p.y - drag.y) }; draw(); });
+      cv.addEventListener('pointerup', function () { drag = null; draw(); });
+      clr.addEventListener('click', function () { sel = null; draw(); });
+      zoom.addEventListener('input', function () { view = +zoom.value / 100; draw(); });
+      function cropBlob(cb) {
+        if (!sel) { cb(imgBlob); return; }
+        var c = document.createElement('canvas'); c.width = Math.round(sel.w); c.height = Math.round(sel.h);
+        c.getContext('2d').drawImage(imgEl, sel.x, sel.y, sel.w, sel.h, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { cb(b); }, 'image/png');
+      }
+      function loadOcrLib(cb) {
+        if (window.BillOCR && window.BillOCR.readDigitTexts) { cb(null); return; }
+        var s = document.createElement('script'); s.src = '/static/ocr/bill-ocr.js';
+        s.onload = function () { cb(window.BillOCR && window.BillOCR.readDigitTexts ? null : 'โหลดตัวอ่านตัวเลขไม่สำเร็จ'); };
+        s.onerror = function () { cb('โหลดตัวอ่านตัวเลขไม่สำเร็จ — ไม่มีชุด OCR ในโปรแกรมนี้'); };
+        document.head.appendChild(s);
+      }
+      function runOcr(useSel) {
+        if (busy || !imgEl) return;
+        if (!useSel) sel = null;
+        busy = true; draw(); ires.innerHTML = ''; iprog.classList.remove('hidden'); iprog.className = 'text-sm'; iprog.textContent = 'กำลังโหลดตัวอ่านตัวเลข...';
+        function done(msg, bad) { busy = false; draw(); iprog.className = 'text-sm ' + (bad ? 'text-bad' : 'text-muted'); iprog.textContent = msg || ''; if (!msg) iprog.classList.add('hidden'); }
+        loadOcrLib(function (err) {
+          if (err) { done(err, true); return; }
+          cropBlob(function (blob) {
+            var rowsOf = function (t) { return parseTable(t, st.life).rows.length; };
+            window.BillOCR.readDigitTexts(blob, { base: '/static/ocr' }, function (label, p) { iprog.textContent = label + ' ' + Math.round(p * 100) + '%'; }, function (t) { return rowsOf(t) >= st.life; })
+              .then(function (texts) {
+                var best = null, bn = -1;
+                texts.forEach(function (t) { var n = rowsOf(t); if (n > bn) { bn = n; best = t; } });
+                if (!best || bn < 1) { done('ไม่พบแถวตัวเลขในภาพ — ลองครอปให้เหลือเฉพาะตาราง (ไม่รวมหัวตาราง) หรือใช้ภาพที่ชัดขึ้น', true); return; }
+                done('');
+                showTable(best, ires);
+              })
+              .catch(function (e) { done('อ่านภาพไม่สำเร็จ: ' + (e && e.message ? e.message : e), true); });
+          });
+        });
+      }
+      rd.addEventListener('click', function () { runOcr(true); });
+      rdAll.addEventListener('click', function () { runOcr(false); });
+
+      rb.addEventListener('click', function () { showTable(ta.value, res); });
+      function showTable(text, res) {
         res.innerHTML = '';
-        var t = parseTable(ta.value, st.life);
+        var t = parseTable(text, st.life);
         if (!t.rows.length) { res.appendChild(el('div', 'text-bad', 'ไม่พบแถวตัวเลขในข้อความ — ต้องมีอย่างน้อย 3 ตัวเลขต่อแถว')); return; }
         var map = defaultMap(t.colCount);
         res.appendChild(el('div', 'font-semibold', 'อ่านได้ ' + t.rows.length + ' ปี · ' + t.colCount + ' คอลัมน์ — เลือกว่าคอลัมน์ไหนคืออะไร'));
@@ -269,9 +381,9 @@
           Object.keys(chk.rows).forEach(function (k) { if (chk.rows[k]) st.flagged[k] = true; });
           root.__recalc(); res.innerHTML = '';
           res.appendChild(el('div', 'text-ok', 'เติมค่าแล้ว ' + t.rows.length + ' ปี — ตรวจแถวที่มีเครื่องหมาย ⚠ เทียบกับต้นฉบับอีกครั้งก่อนบันทึก'));
-          panel.classList.remove('hidden');
+          if (res.parentNode === panel) panel.classList.remove('hidden');
         });
-      });
+      }
       if (window.PJ && window.PJ.initHelp) window.PJ.initHelp(box);
       setTimeout(function () { if (window.PJ && window.PJ.initAll) window.PJ.initAll(box); }, 0);
       return box;
